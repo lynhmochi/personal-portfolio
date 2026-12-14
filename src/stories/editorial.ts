@@ -113,7 +113,7 @@ export function articlePage(origin: string, story: Story, following: Story) {
         <div><h1>${title} <em>${emphasis}</em></h1>
         <p class="deck">${story.description}</p>
         <p class="byline"><a href="/#${project.id}">${project.title}</a> · ${person.name} · ${Math.ceil(words / 220)} min read
-          <span class="project-period">Project period: ${projectPeriod(story.projectPeriod)}</span>
+          <span class="project-period">${projectPeriod(story.projectPeriod)}</span>
         </p>
         </div>
         ${story.visual}

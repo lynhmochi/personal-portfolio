@@ -110,7 +110,7 @@ for (const [width, height] of [
       await expect(page.locator("h1")).toHaveCount(1);
       const dates = page.locator(".byline .project-period");
       await expect(dates).toBeVisible();
-      await expect(dates).toHaveText(`Project period: ${period}`, { useInnerText: true });
+      await expect(dates).toHaveText(period, { useInnerText: true });
       const dateTimes = await dates.evaluate((el) =>
         Array.from(el.querySelectorAll("time"), (time) => time.dateTime),
       );
