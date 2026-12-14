@@ -34,7 +34,7 @@ export const orbit = `<svg class="orbit" viewBox="0 0 640 560" fill="none" aria-
   <defs><radialGradient id="pearl" cx=".3" cy=".24" r=".78"><stop stop-color="#fff"/><stop offset=".31" stop-color="#f6e7cd"/><stop offset=".69" stop-color="#be9e70"/><stop offset=".87" stop-color="#887353"/><stop offset="1" stop-color="#ede0bb"/></radialGradient></defs>
   <g transform="rotate(-25 320 280)">
     <ellipse cx="320" cy="280" rx="338" ry="157" stroke="currentColor"/>
-    <circle cx="47" cy="187.45" r="6" fill="url(#pearl)"/><circle cx="589" cy="375" r="9" fill="url(#pearl)"/>
+    <circle cx="47" cy="187.45" r="6" fill="url(#pearl)"/>
   </g>
   <g class="orbit-ring">
     <circle cx="320" cy="280" r="263" stroke="currentColor" stroke-width=".9" stroke-dasharray="1.1 5"/>
@@ -43,24 +43,55 @@ export const orbit = `<svg class="orbit" viewBox="0 0 640 560" fill="none" aria-
   </g>
 </svg>`;
 
+// Keep the moving pearl in front of the glass, on the same tilted ellipse.
+export const traveler = `<svg class="pearl-track" viewBox="0 0 640 560" aria-hidden="true">
+  <g transform="rotate(-25 320 280) translate(589 375)">
+    <circle r="9" fill="url(#pearl)"/>
+  </g>
+</svg>`;
+
+export const spiral = `<svg class="spiral" viewBox="-50 -50 100 100" aria-hidden="true">
+  ${repeat(19, (i) => {
+    const angle = (i * 137.508 * Math.PI) / 180;
+    const radius = Math.sqrt(i + 0.5) * 9.8;
+    return `<circle cx="${(radius * Math.cos(angle)).toFixed(2)}" cy="${(radius * Math.sin(angle)).toFixed(2)}" r="1.25"/>`;
+  })}
+</svg>`;
+
 function plate(content: string) {
   return `<svg class="diagram" viewBox="0 0 580 318" aria-hidden="true" fill="none" stroke="currentColor">${content}</svg>`;
 }
 
-export function print(id: "gateway" | "diagnet" | "copilot") {
+function sheet(i: number) {
+  return `<path d="M-157 ${46 - i * 3.6}l188 -59 126 59-188 59Z" transform="rotate(${i * 1.9 - 24})" stroke-width="1.1" fill="var(--cover)"/>`;
+}
+
+function loop(i: number) {
+  return `<ellipse rx="${100 + i * 0.53}" ry="${31 + i * 0.29}" transform="rotate(${i * 1.83}) translate(${44 * Math.cos(i * 0.064)} 0)" opacity=".8" stroke-width=".87"/>`;
+}
+
+function wave(i: number) {
+  return `M-8 ${176 + i * 2.3}C135 ${52 + i * 2.5} 179 ${325 - i * 7} 242 ${144 - i * 2}S357 ${330 - i * 3.3} 411 ${147 + i * 2}S521 ${44 + i * 5} 600 ${120 - i * 2.3}`;
+}
+
+export function print(id: "gateway" | "diagnet" | "copilot", home = false) {
   switch (id) {
     case "gateway":
       return plate(`<g transform="translate(290 160) rotate(-11)">
-        ${repeat(28, (i) => `<path d="M-157 ${46 - i * 3.6}l188 -59 126 59-188 59Z" transform="rotate(${i * 1.9 - 24})" stroke-width="1.1" fill="var(--cover)"/>`)}
+        ${repeat(10, sheet)}
+        <g class="sheets">${repeat(9, (i) => sheet(i + 10))}
+        <g class="sheets">${repeat(9, (i) => sheet(i + 19))}
         <g transform="rotate(27.3) translate(0 -51)">
         ${repeat(17, (i) => `<path d="M${-128 + i * 7} ${-i * 2.2}l${i % 3 === 0 ? 80 : 105} ${i % 3 === 0 ? 37 : 49}" opacity=".68" />`)}
-        <circle cx="70" cy="-6" r="13" fill="currentColor"/></g></g>`);
+        <circle cx="70" cy="-6" r="13" fill="currentColor"/></g></g></g></g>`);
     case "diagnet":
       return plate(`<g transform="translate(290 170) scale(.81) rotate(-16)">
-        ${repeat(98, (i) => `<ellipse rx="${100 + i * 0.53}" ry="${31 + i * 0.29}" transform="rotate(${i * 1.83}) translate(${44 * Math.cos(i * 0.064)} 0)" opacity=".8" stroke-width=".87"/>`)}
+        <g class="loops">${repeat(44, loop)}</g>${repeat(54, (i) => loop(i + 44))}
         <circle cx="0" cy="0" r="8" fill="currentColor"/></g>`);
     case "copilot":
-      return plate(`${repeat(38, (i) => `<path d="M-8 ${176 + i * 2.3}C135 ${52 + i * 2.5} 179 ${325 - i * 7} 242 ${144 - i * 2}S357 ${330 - i * 3.3} 411 ${147 + i * 2}S521 ${44 + i * 5} 600 ${120 - i * 2.3}" stroke-width="1.05" opacity=".79"/>`)}
+      return plate(`${repeat(38, (i) => `<path d="${wave(i)}" stroke-width="1.05" opacity=".79"/>`)}${
+        home ? `<path class="wave-trace" d="${wave(37)}" pathLength="100" opacity="0"/>` : ""
+      }
         <g fill="var(--cover)"><circle cx="242" cy="70" r="6"/><circle cx="411" cy="147" r="7"/><circle cx="411" cy="221" r="4"/></g>`);
   }
 }

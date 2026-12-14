@@ -1,4 +1,4 @@
-import { glint, icon, mark, orbit, print } from "./art.ts";
+import { glint, icon, mark, orbit, print, spiral, traveler } from "./art.ts";
 import {
   type AuriScreen,
   experience,
@@ -54,6 +54,7 @@ function hero() {
       <div class="stage">
         ${orbit}
         ${studies.map(({ title, alt }, i) => `<img class="sculpture" ${i === 0 ? 'fetchpriority="high"' : 'hidden loading="lazy"'} src="/form${i}-small.webp" srcset="/form${i}-small.webp 720w, /form${i}.webp 1320w" sizes="(max-width: 740px) min(74vw, 400px), (max-width: 1040px) 42vw, min(38vw, 568px)" width="720" height="720" data-caption="${title}" alt="${alt}">`).join("")}
+        ${traveler}
         <span class="star a">${glint}</span><span class="star b">${glint}</span><span class="star c">${glint}</span>
       </div>
       <figcaption><span class="legend" aria-live="polite" aria-atomic="true"><span class="figure-no">Fig. 01</span> <em>${studies[0].title}</em></span>${arrows("sculpture")}</figcaption>
@@ -83,7 +84,7 @@ function project(p: Project) {
               `<img class="${width > height ? "wide" : "phone"}" width="${width}" height="${height}" loading="lazy" src="${src}" alt="">`,
           )
           .join("")
-      : print(p.id);
+      : print(p.id, true);
   const cover = `<span class="cover" aria-hidden="true">${visual}</span>`;
   const title = `<h3 class="project-title">${p.title}</h3>`;
   const description = `<span class="field" id="${p.id}-field">${p.field}</span>
@@ -149,7 +150,8 @@ function timeline() {
     <h2 id="experience-title">Experience</h2>
     <ol>${experience
       .map(
-        ([period, name, title, location, ...notes]) => `<li>
+        ([period, name, title, location, ...notes], i) => `<li>
+      ${i < experience.length - 1 ? '<span class="thread" aria-hidden="true"></span>' : ""}
       <div><h3>${name}</h3><p class="date">${period}</p></div>
       <p class="role metadata">${title} <span><span aria-hidden="true">·</span> ${location}</span></p>
       ${notes.map((text) => `<p>${text}</p>`).join("")}
@@ -207,7 +209,7 @@ function footer() {
   return `<footer id="contact"><div class="wrap">
     <div class="closing"><div><h2>Get in <em>touch</em></h2>
       <a class="email" href="mailto:${person.email}">${person.email} ${icon("diagonal")}</a></div>
-      <img src="/form2-small.webp" width="720" height="720" alt="" loading="lazy">
+      <div class="phyllotaxis"><img src="/form2-small.webp" width="720" height="720" alt="" loading="lazy">${spiral}</div>
     </div>
     <div class="base"><span>© ${new Date().getUTCFullYear()} ${person.name}</span>
       ${contacts

@@ -308,8 +308,12 @@ test("the plate waits for input, reverses mid-turn and honors reduced motion", a
       }),
     );
   });
-  const moving = () => stage.evaluate((el) => el.getAnimations({ subtree: true }).length);
-  expect(await moving()).toBe(0);
+  // A scroll-linked pearl has a timeline even when the plate is stationary.
+  const timedMotion = () =>
+    stage.evaluate((el) =>
+      el.getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline).length,
+    );
+  expect(await timedMotion()).toBe(0);
   const turns = await page.locator(".study").evaluate((study) => {
     const next = study.querySelector<HTMLButtonElement>(".next");
     const previous = study.querySelector<HTMLButtonElement>(".previous");
@@ -328,12 +332,166 @@ test("the plate waits for input, reverses mid-turn and honors reduced motion", a
   await stage.locator(".sculpture:not([hidden]), .orbit-ring").evaluateAll(async (nodes) => {
     await Promise.all(nodes.flatMap((node) => node.getAnimations().map((a) => a.finished)));
   });
-  expect(await moving()).toBe(0);
+  expect(await timedMotion()).toBe(0);
   await expect(stage.locator("img:visible")).toHaveAttribute("data-caption", "Phyllotaxis");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "Next sculpture" }).press("Enter");
   await expect(stage.locator("img:visible")).toHaveAttribute("data-caption", "Celadon bloom");
-  expect(await moving()).toBe(0);
+  expect(await stage.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+});
+
+for (const [width, height] of [
+  [1440, 900],
+  [390, 844],
+]) {
+  test(`artwork tracks native scroll and settles at the page edges at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({
+      reducedMotion: "no-preference",
+      colorScheme: width > 740 ? "dark" : "light",
+    });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const move = (selector: string, fraction: number, line = 0) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate(
+          async (el, [part, viewport]) => {
+            const box = el.getBoundingClientRect();
+            const top = scrollY + box.top + part * box.height - viewport * innerHeight;
+            scrollTo({ top, behavior: "instant" });
+            await new Promise<void>((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => done())),
+            );
+          },
+          [fraction, line],
+        );
+
+    const pearl = () =>
+      page.locator(".pearl-track circle").evaluate((node) => {
+        const ellipse = document.querySelector<SVGEllipseElement>(".orbit ellipse");
+        const matrix = ellipse?.getScreenCTM();
+        if (!matrix || !ellipse) throw Error("Missing orbit");
+        const { x, y, width, height } = node.getBoundingClientRect();
+        const p = new DOMPoint(x + width / 2, y + height / 2).matrixTransform(matrix.inverse());
+        const radius = Math.hypot(
+          (p.x - ellipse.cx.baseVal.value) / ellipse.rx.baseVal.value,
+          (p.y - ellipse.cy.baseVal.value) / ellipse.ry.baseVal.value,
+        );
+        return { x: p.x, radius, top: y };
+      });
+    const start = await pearl();
+    await move(".hero", 0.3);
+    const middle = await pearl();
+    await move(".hero", width > 740 ? 0.46 : 0.65);
+    const end = await pearl();
+    for (const point of [start, middle, end]) {
+      expect(point.radius).toBeCloseTo(1, 2);
+      expect(point.top).toBeGreaterThan(0);
+    }
+    expect(start.x - middle.x).toBeGreaterThan(50);
+    expect(middle.x - end.x).toBeGreaterThan(50);
+    const glint = await page
+      .locator(".hero")
+      .evaluate((el) => Number(getComputedStyle(el, "::after").opacity));
+    expect(glint).toBeGreaterThan(0.9);
+    await move(".hero", 0.3);
+    expect((await pearl()).x).toBeCloseTo(middle.x);
+
+    for (const [id, layer, property] of [
+      ["gateway", ".sheets", "translate"],
+      ["copilot", ".wave-trace", "stroke-dashoffset"],
+      ["auri", ".phone", "translate"],
+      ["diagnet", ".loops", "rotate"],
+    ]) {
+      const cover = `#${id} .cover`;
+      const art = page.locator(`${cover} ${layer}`).first();
+      const read = () =>
+        art.evaluate(
+          (el, prop) => parseFloat(getComputedStyle(el).getPropertyValue(prop)),
+          property,
+        );
+      await move(cover, 0, 1.01);
+      const before = await read();
+      await move(cover, 0.24, 0.76);
+      const halfway = await read();
+      if (id === "copilot") await expect(art).toHaveCSS("opacity", "1");
+      await move(cover, 0.5, 0.5);
+      const after = await read();
+      expect(Math.abs(before - after), id).toBeGreaterThan(5);
+      expect(halfway, id).toBeCloseTo((before + after) / 2, 0);
+      if (id === "copilot") await expect(art).toHaveCSS("opacity", "0");
+      else expect(after, id).toBe(0);
+    }
+
+    const rail = page.locator(".thread");
+    await expect(rail).toHaveCount(4);
+    for (const fraction of [0, 0.5, 1, 0.25]) {
+      await move(".thread", fraction, 0.5);
+      const { fill, tip, opacity } = await rail.first().evaluate((el) => {
+        const line = getComputedStyle(el, "::before");
+        const point = getComputedStyle(el, "::after");
+        return {
+          fill: new DOMMatrix(line.transform).d,
+          tip: el.getBoundingClientRect().bottom + new DOMMatrix(point.transform).f,
+          opacity: Number(point.opacity),
+        };
+      });
+      expect(fill).toBeCloseTo(fraction, 2);
+      expect(tip).toBeCloseTo(height / 2, 0);
+      if (fraction > 0 && fraction < 1) expect(opacity).toBe(1);
+    }
+
+    const flower = () =>
+      page.locator(".phyllotaxis").evaluate((el) => {
+        const img = el.querySelector("img");
+        if (!img) throw Error("Missing flower");
+        const { a, b } = new DOMMatrix(getComputedStyle(img).transform);
+        const dots = [...el.querySelectorAll("circle")].filter(
+          (dot) => Number(getComputedStyle(dot).opacity) > 0.5,
+        );
+        return { dots: dots.length, tilt: Math.round((Math.atan2(b, a) * 180) / Math.PI) };
+      });
+    await move("#contact", 0, 1);
+    expect((await flower()).dots).toBe(0);
+    await move("#contact", 0.6, 1);
+    const bloom = await flower();
+    expect(bloom.dots).toBe(19);
+    expect(bloom.tilt).toBeLessThan(14);
+    await move("#contact", 1, 1);
+    expect(await flower()).toEqual({ dots: 0, tilt: 14 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+test("scroll effects switch independently and follow live motion preferences", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-scroll", "");
+  const active = () =>
+    page.evaluate(() =>
+      [".pearl-track", "#work", "#experience", "#contact"].map((selector) =>
+        document
+          .querySelector(selector)
+          ?.getAnimations({ subtree: true })
+          .some((a) => a.timeline !== document.timeline),
+      ),
+    );
+  const tokens = ["pearl", "covers", "needle", "spiral"];
+  for (const choice of [...tokens, ""]) {
+    await root.evaluate((el, value) => el.setAttribute("data-scroll", value), choice);
+    expect(await active()).toEqual(tokens.map((token) => token === choice));
+  }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(root).toHaveAttribute("data-scroll", tokens.join(" "));
+  expect(await active()).toEqual([true, true, true, true]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(root).toHaveAttribute("data-scroll", "");
+  expect(await active()).toEqual([false, false, false, false]);
 });
 
 test("project links, persistent night theme and keyboard gallery", async ({ page }, info) => {

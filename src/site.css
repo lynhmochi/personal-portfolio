@@ -437,16 +437,19 @@
     isolation: isolate;
   }
   .orbit,
+  .pearl-track,
   .star,
   .sculpture {
     position: absolute;
   }
-  .orbit {
+  .orbit,
+  .pearl-track {
     inset: -4% -4%;
     width: 108%;
     height: 108%;
     color: var(--orbit);
     opacity: 0.86;
+    pointer-events: none;
   }
   .sculpture {
     width: 87%;
@@ -916,8 +919,7 @@
     font-variant-numeric: tabular-nums;
     color: var(--jade);
   }
-  li:not(:last-child)::after {
-    content: "";
+  .thread {
     position: absolute;
     inset: 2.75rem auto 0 -0.875rem;
     width: 1px;
@@ -1024,9 +1026,16 @@
   .closing h2 {
     font-size: clamp(4rem, 7.6vw, 7.5rem);
   }
-  .closing img {
+  .phyllotaxis {
+    position: relative;
     width: 24%;
+  }
+  .closing img {
+    width: 100%;
     transform: rotate(14deg);
+  }
+  .spiral {
+    display: none;
   }
   .email {
     gap: 14px;
@@ -1380,7 +1389,7 @@
     .closing h2 {
       font-size: clamp(3rem, 12vw, 5rem);
     }
-    .closing img {
+    .phyllotaxis {
       width: 20%;
       position: absolute;
       right: 0;
@@ -1456,5 +1465,160 @@
   *::after {
     transition: none;
     animation: none;
+  }
+}
+
+/* The homepage sets these tokens only when motion is welcome. All ranges
+   follow the page scroller, not the clipped surfaces inside the artwork. */
+@supports (animation-timeline: view()) and (animation-range: exit-crossing 0% exit-crossing 100%) {
+  html[data-scroll~="pearl"] .hero {
+    position: relative;
+    view-timeline: --hero block;
+    view-timeline-inset: 0;
+    --departure: exit-crossing -80px exit-crossing 68%;
+    --landing: 71%;
+  }
+  html[data-scroll~="pearl"] .pearl-track circle {
+    offset-path: path("M0 0 A338 157 0 0 1 -384.6 52.53");
+    offset-rotate: 0deg;
+    animation: orbit-arc auto linear both;
+    animation-timeline: --hero;
+    animation-range: var(--departure);
+  }
+  html[data-scroll~="pearl"] .hero::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    bottom: -6px;
+    left: var(--landing);
+    width: 112px;
+    height: 11px;
+    background:
+      radial-gradient(circle, var(--paper) 1px, var(--orbit) 2px 3px, transparent 4px),
+      linear-gradient(90deg, transparent, var(--orbit), transparent) center / 100% 1px no-repeat;
+    animation: glint auto linear both;
+    animation-timeline: --hero;
+    animation-range: var(--departure);
+  }
+  @keyframes orbit-arc {
+    from { offset-distance: 0%; }
+    72%, to { offset-distance: 100%; }
+  }
+  @keyframes glint {
+    0%, 50% { opacity: 0; translate: -25% 0; }
+    72% { opacity: 1; translate: -50% 0; }
+    100% { opacity: 0; translate: -85% 0; }
+  }
+
+  html[data-scroll~="covers"] #work .cover {
+    view-timeline: --cover block;
+    view-timeline-inset: 0;
+  }
+  html[data-scroll~="covers"] #work .sheets {
+    --shift: 20px -5px;
+    --twist: 3deg;
+  }
+  html[data-scroll~="covers"] #work .loops {
+    --twist: -22deg;
+  }
+  html[data-scroll~="covers"] #work .phone {
+    --shift: 32% 8%;
+  }
+  html[data-scroll~="covers"] #work :is(.sheets, .loops, .phone, .wave-trace) {
+    animation: register auto linear both;
+    animation-timeline: --cover;
+    animation-range: cover 0% cover 48%;
+  }
+  html[data-scroll~="covers"] #work .wave-trace {
+    stroke: color-mix(in srgb, var(--orbit) 50%, white);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-dasharray: 10 100;
+    animation-name: trace;
+  }
+  @keyframes register {
+    from { translate: var(--shift, 0); rotate: var(--twist, 0deg); }
+    to { translate: 0; rotate: 0deg; }
+  }
+  @keyframes trace {
+    from { opacity: 0; stroke-dashoffset: 10; }
+    10%, 90% { opacity: 1; }
+    to { opacity: 0; stroke-dashoffset: -100; }
+  }
+
+  html[data-scroll~="needle"] .thread {
+    view-timeline: --thread block;
+    view-timeline-inset: 50%;
+    pointer-events: none;
+  }
+  html[data-scroll~="needle"] .thread::before,
+  html[data-scroll~="needle"] .thread::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--jade);
+    transform-origin: top;
+    animation: thread auto linear both;
+    animation-timeline: --thread;
+  }
+  html[data-scroll~="needle"] .thread::after {
+    inset: 5px -5px -5px;
+    background: radial-gradient(circle at 50% calc(100% - 5px), var(--orbit) 3px, var(--paper) 4px, transparent 5px);
+    animation-name: needle;
+  }
+  @keyframes thread {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+  @keyframes needle {
+    from { opacity: 0; transform: translateY(-100%); }
+    5%, 95% { opacity: 1; }
+    to { opacity: 0; transform: translateY(0); }
+  }
+
+  /* The last element can finish entering, but never crosses the viewport. */
+  html[data-scroll~="spiral"] #contact {
+    view-timeline: --contact block;
+    view-timeline-inset: 0;
+  }
+  html[data-scroll~="spiral"] .phyllotaxis :is(img, .spiral) {
+    animation: settle auto linear both;
+    animation-timeline: --contact;
+    animation-range: entry 8% entry 98%;
+  }
+  html[data-scroll~="spiral"] .spiral {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    pointer-events: none;
+    fill: color-mix(in srgb, var(--orbit) 55%, var(--alabaster));
+    stroke: color-mix(in srgb, var(--orbit) 32%, black);
+    stroke-width: 1.25;
+  }
+  html[data-scroll~="spiral"] .spiral circle {
+    vector-effect: non-scaling-stroke;
+    transform-origin: center;
+    animation: seed auto linear both;
+    animation-timeline: --contact;
+    animation-range: entry var(--unfurl, 20%) entry 96%;
+  }
+  html[data-scroll~="spiral"] .spiral circle:nth-child(n + 6) { --unfurl: 30%; }
+  html[data-scroll~="spiral"] .spiral circle:nth-child(n + 13) { --unfurl: 40%; }
+  @keyframes settle {
+    from { transform: rotate(-4deg); }
+    to { transform: rotate(14deg); }
+  }
+  @keyframes seed {
+    from { opacity: 0; scale: 0.55; }
+    33%, 70% { opacity: 1; scale: 1; }
+    to { opacity: 0; scale: 1; }
+  }
+  @media (max-width: 740px) {
+    html[data-scroll~="pearl"] .hero {
+      --departure: exit-crossing 12% exit-crossing 86%;
+      --landing: 43%;
+    }
+    html[data-scroll~="spiral"] .spiral circle { r: 2.6px; }
   }
 }

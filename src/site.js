@@ -1,6 +1,13 @@
 // @ts-check
 import { controls, find } from "./shell.js";
 
+const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+function syncMotion() {
+  document.documentElement.dataset.scroll = motion.matches ? "pearl covers needle spiral" : "";
+}
+syncMotion();
+motion.addEventListener("change", syncMotion);
+
 const clock = find(".location time");
 const localTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Ho_Chi_Minh",
