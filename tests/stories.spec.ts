@@ -1,7 +1,11 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const cases = ["context-gateway", "darwin-godel-machine", "auri-atelier"];
+const cases = [
+  { slug: "context-gateway", period: "December 2026", months: ["2026-12"] },
+  { slug: "darwin-godel-machine", period: "June 2025", months: ["2025-06"] },
+  { slug: "auri-atelier", period: "November–December 2026", months: ["2026-11", "2026-12"] },
+];
 test("Auri opens the screenshot beside the passage, then returns to the same reader position", async ({
   page,
 }) => {
@@ -63,7 +67,7 @@ test("article links are visible on closed project cards and resolve through Page
   const links = page.locator(".story-link");
   const sitemap = await (await request.get("/sitemap.xml")).text();
   await expect(links).toHaveCount(cases.length);
-  for (const [i, slug] of cases.entries()) {
+  for (const [i, { slug }] of cases.entries()) {
     const link = links.nth(i);
     const path = `/work/${slug}/`;
     await expect(link).toBeVisible();
@@ -91,7 +95,7 @@ for (const [width, height] of [
     page.on("response", (r) => {
       if (!r.ok() && r.status() >= 400) problems.push(r.url());
     });
-    for (const [i, slug] of cases.entries()) {
+    for (const [i, { slug, period, months }] of cases.entries()) {
       const path = `/work/${slug}/`;
       await page.goto(path);
       await page.evaluate(async () => {
@@ -104,13 +108,20 @@ for (const [width, height] of [
         );
       });
       await expect(page.locator("h1")).toHaveCount(1);
+      const dates = page.locator(".byline .project-period");
+      await expect(dates).toBeVisible();
+      await expect(dates).toHaveText(`Project period: ${period}`, { useInnerText: true });
+      const dateTimes = await dates.evaluate((el) =>
+        Array.from(el.querySelectorAll("time"), (time) => time.dateTime),
+      );
+      expect(dateTimes).toEqual(months);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
         new RegExp(`${path}$`),
       );
       await expect(page.locator(".endpaper a").nth(1)).toHaveAttribute(
         "href",
-        `/work/${cases[(i + 1) % cases.length]}/`,
+        `/work/${cases[(i + 1) % cases.length].slug}/`,
       );
       const errors = await page.evaluate(() => {
         const issues: string[] = [];
@@ -118,7 +129,9 @@ for (const [width, height] of [
           if (a.pathname === location.pathname && a.hash && !document.getElementById(a.hash.slice(1)))
             issues.push(a.hash);
         }
-        for (const el of document.querySelectorAll("article, figure, pre, table, .prose, .mast")) {
+        for (const el of document.querySelectorAll(
+          "html, article, figure, pre, table, .prose, .mast, .byline, .project-period",
+        )) {
           if (el.scrollWidth > el.clientWidth + 1)
             issues.push(`${el.tagName} overflows ${el.clientWidth}`);
         }

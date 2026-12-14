@@ -382,12 +382,12 @@
     width: 17px;
     height: 17px;
   }
-  time {
+  .location time {
     font-variant-numeric: tabular-nums;
     display: flex;
     align-items: center;
   }
-  time::before {
+  .location time::before {
     content: "";
     width: 3px;
     height: 3px;

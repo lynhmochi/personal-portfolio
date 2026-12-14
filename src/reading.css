@@ -32,6 +32,9 @@
   font-weight: 600;
   margin-top: 1.6rem;
 }
+.project-period {
+  display: block;
+}
 .byline a,
 .prose :where(p) a {
   color: var(--jade);

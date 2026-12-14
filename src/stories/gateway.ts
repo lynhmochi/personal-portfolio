@@ -33,6 +33,7 @@ function budgets() {
 
 export const gateway: Story = {
   id: "gateway",
+  projectPeriod: ["2026-12"],
   headline: ["The file a bigger budget", "couldn’t find"],
   description:
     "I built Context Gateway to help developers bring a new AI assistant into a coding task. Give it a question and a size limit, and it returns short excerpts with file names and line numbers.",

@@ -38,6 +38,7 @@ function lineage() {
 
 export const diagnet: Story = {
   id: "diagnet",
+  projectPeriod: ["2025-06"],
   headline: ["When an AI optimizer", "learns nothing"],
   description:
     "I built DiagNet to try different ways of giving an AI coding assistant the same task. It rewrites the instructions, scores each version and picks one to revise again.",
