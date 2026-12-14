@@ -149,9 +149,9 @@ function timeline() {
     <h2 id="experience-title">Experience</h2>
     <ol>${experience
       .map(
-        ([period, name, title, ...notes]) => `<li>
+        ([period, name, title, location, ...notes]) => `<li>
       <div><h3>${name}</h3><p class="date">${period}</p></div>
-      <p class="role">${title}</p>
+      <p class="role metadata">${title} <span><span aria-hidden="true">·</span> ${location}</span></p>
       ${notes.map((text) => `<p>${text}</p>`).join("")}
     </li>`,
       )

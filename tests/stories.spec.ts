@@ -2,9 +2,9 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const cases = [
-  { slug: "context-gateway", period: "December 2026", months: ["2026-12"] },
-  { slug: "darwin-godel-machine", period: "June 2025", months: ["2025-06"] },
-  { slug: "auri-atelier", period: "November–December 2026", months: ["2026-11", "2026-12"] },
+  { slug: "context-gateway", id: "gateway", title: "Context Gateway" },
+  { slug: "darwin-godel-machine", id: "diagnet", title: "DiagNet" },
+  { slug: "auri-atelier", id: "auri", title: "Auri Atelier Pilates" },
 ];
 test("the browser color follows the chosen theme across articles and home", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
@@ -124,7 +124,7 @@ for (const [width, height] of [
     page.on("response", (r) => {
       if (!r.ok() && r.status() >= 400) problems.push(r.url());
     });
-    for (const [i, { slug, period, months }] of cases.entries()) {
+    for (const [i, { slug, id, title }] of cases.entries()) {
       const path = `/work/${slug}/`;
       await page.goto(path);
       await page.evaluate(async () => {
@@ -137,13 +137,11 @@ for (const [width, height] of [
         );
       });
       await expect(page.locator("h1")).toHaveCount(1);
-      const dates = page.locator(".byline .project-period");
-      await expect(dates).toBeVisible();
-      await expect(dates).toHaveText(period, { useInnerText: true });
-      const dateTimes = await dates.evaluate((el) =>
-        Array.from(el.querySelectorAll("time"), (time) => time.dateTime),
+      const byline = page.locator(".byline");
+      await expect(byline.getByRole("link", { name: title })).toHaveAttribute("href", `/#${id}`);
+      await expect(byline).toHaveText(
+        new RegExp(`^${title}\\s+· Linh Dieu Nguyen\\s+· \\d+ min read\\s*$`),
       );
-      expect(dateTimes).toEqual(months);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
         new RegExp(`${path}$`),
@@ -159,7 +157,7 @@ for (const [width, height] of [
             issues.push(a.hash);
         }
         for (const el of document.querySelectorAll(
-          "html, article, figure, pre, table, .prose, .mast, .byline, .project-period",
+          "html, article, figure, pre, table, .prose, .mast, .byline",
         )) {
           if (el.scrollWidth > el.clientWidth + 1)
             issues.push(`${el.tagName} overflows ${el.clientWidth}`);

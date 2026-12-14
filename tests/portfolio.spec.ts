@@ -211,6 +211,16 @@ for (const javaScriptEnabled of [true, false]) {
       const jobs = page.getByRole("region", { name: "Experience" }).getByRole("listitem");
       await expect(jobs).toHaveCount(5);
       await expect(jobs.first()).toHaveCSS("list-style-type", "decimal");
+      for (const [employer, location] of [
+        ["Microsoft", "Ho Chi Minh City, Vietnam"],
+        ["ATUM", "San Francisco Bay Area, CA"],
+        ["Fermilab · SQMS", "Batavia, IL"],
+        ["ASSET Program", "Remote (Illinois)"],
+        ["FPT Software", "Hanoi, Vietnam"],
+      ]) {
+        const job = jobs.filter({ has: page.getByRole("heading", { name: employer }) });
+        await expect(job.locator(".role")).toContainText(location);
+      }
 
       for (const width of [320, 360, 375, 389, 390, 740, 741, 767, 768, 850, 851]) {
         await page.setViewportSize({ width, height: 844 });

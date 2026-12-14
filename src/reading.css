@@ -31,9 +31,9 @@
   font-size: 0.89rem;
   font-weight: 600;
   margin-top: 1.6rem;
-}
-.project-period {
-  display: block;
+  /* Leave room for the project link's focus outline. */
+  margin-inline-start: -8px;
+  padding-inline-start: 8px;
 }
 .byline a,
 .prose :where(p) a {

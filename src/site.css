@@ -935,6 +935,29 @@
     font-size: 0.96rem;
     margin-top: 12px;
   }
+  .role > span {
+    color: var(--secondary);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .metadata {
+    --separator-width: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--separator-width);
+    overflow-x: clip;
+  }
+  .metadata > span {
+    position: relative;
+  }
+  /* A separator sits in the gap, outside the visible row when its item wraps. */
+  .metadata [aria-hidden] {
+    position: absolute;
+    inset-inline-end: 100%;
+    width: var(--separator-width);
+    text-align: center;
+  }
   #research {
     background: var(--wash);
   }

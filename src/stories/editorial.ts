@@ -2,11 +2,8 @@ import { icon } from "../art.ts";
 import { person, projects } from "../content.ts";
 import { auriViewer, documentPage, header } from "../page.ts";
 
-type YearMonth = `${number}-${"01" | "02" | "03" | "04" | "05" | "06" | "07" | "08" | "09" | "10" | "11" | "12"}`;
-
 export type Story = {
   id: "gateway" | "diagnet" | "auri";
-  projectPeriod: [YearMonth] | [YearMonth, YearMonth];
   headline: [string, string];
   description: string;
   visual: string;
@@ -71,18 +68,6 @@ function projectFor(story: Story) {
   return { ...project, path: `/work/${project.story}/` };
 }
 
-const monthName = new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" });
-
-function projectPeriod(months: Story["projectPeriod"]) {
-  return months
-    .map((month, i) => {
-      const year = month.slice(0, 4);
-      const suffix = months[i + 1]?.startsWith(year) ? "" : ` ${year}`;
-      return `<time datetime="${month}">${monthName.format(new Date(month))}${suffix}</time>`;
-    })
-    .join("–");
-}
-
 export function articlePage(origin: string, story: Story, following: Story) {
   const project = projectFor(story);
   const next = projectFor(following);
@@ -112,8 +97,9 @@ export function articlePage(origin: string, story: Story, following: Story) {
       <div class="mast">
         <div><h1>${title} <em>${emphasis}</em></h1>
         <p class="deck">${story.description}</p>
-        <p class="byline"><a href="/#${project.id}">${project.title}</a> · ${person.name} · ${Math.ceil(words / 220)} min read
-          <span class="project-period">${projectPeriod(story.projectPeriod)}</span>
+        <p class="byline metadata"><a href="/#${project.id}">${project.title}</a>
+          <span><span aria-hidden="true">·</span> ${person.name}</span>
+          <span><span aria-hidden="true">·</span> ${Math.ceil(words / 220)} min read</span>
         </p>
         </div>
         ${story.visual}

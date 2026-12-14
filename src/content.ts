@@ -137,6 +137,7 @@ export const experience = [
     "Mar 2025 – Dec 2026",
     "Microsoft",
     "Software Engineer I → II",
+    "Ho Chi Minh City, Vietnam",
     "I built the incident response APIs behind AIOps Copilot. Across 21 teams, our workflows cut mean time to resolution by about 65%. I was promoted to Engineer II after five months.",
     "I also led the Ho Chi Minh City venue for the 2026 Global Hackathon. Unbox won Best Business Impact and Sideklick won People’s Choice.",
   ],
@@ -144,6 +145,7 @@ export const experience = [
     "Sep 2022 – Jul 2024",
     "ATUM",
     "Software Engineer",
+    "San Francisco Bay Area, CA",
     "I built laboratory information management tools from scratch for six analytical assays. The work doubled production capacity and improved lab workflows by 57%.",
     "I worked with scientists on interactive analysis tools that improved analysis efficiency by 29%. The machine learning models I deployed for gene synthesis raised lab throughput by 37%.",
   ],
@@ -151,21 +153,24 @@ export const experience = [
     "Summer 2021",
     "Fermilab · SQMS",
     "Quantum Computing Intern",
+    "Batavia, IL",
     "I studied superconducting qubits with researchers from NASA Ames and Rigetti Computing, earning the SQMS Outstanding Summer Research award.",
   ],
   [
     "Summer 2020",
     "ASSET Program",
     "Machine Learning & NLP Research Fellow",
+    "Remote (Illinois)",
     "I worked with 18 volunteers to evaluate a toxicity classifier on African American English.",
   ],
   [
     "Summer 2019",
     "FPT Software",
     "Quality Software Engineer Intern",
+    "Hanoi, Vietnam",
     "I measured how well bounding boxes tracked people across video frames. The test harness shortened test cycles by 30% for software used in more than 600 stores.",
   ],
-];
+] satisfies [period: string, name: string, title: string, location: string, ...notes: string[]][];
 
 export const skills = [
   ["Languages", "Python, C#, Java, SQL, JavaScript"],

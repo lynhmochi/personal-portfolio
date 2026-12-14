@@ -12,7 +12,6 @@ function mockScreen(screen: AuriScreen, title: string, caption: string, hero = f
 
 export const auri: Story = {
   id: "auri",
-  projectPeriod: ["2026-11", "2026-12"],
   headline: ["Who gets the", "last spot?"],
   description:
     "Auri is a small Pilates studio with about 100 clients across two branches. I built one app for members to reserve classes, staff to manage bookings and instructors to take attendance.",
