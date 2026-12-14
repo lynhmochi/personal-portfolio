@@ -694,7 +694,8 @@
     --cover: #e9dfcd;
     --drawing: #81623c;
   }
-  #copilot {
+  #copilot,
+  .copilot {
     --cover: #1e403a;
     --drawing: #c2e3cf;
   }

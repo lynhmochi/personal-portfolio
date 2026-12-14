@@ -75,6 +75,7 @@ export const projects: Project[] = [
   {
     id: "copilot",
     title: "AIOps Copilot",
+    story: "aiops-copilot",
     field: "Microsoft · Applied AI",
     summary:
       "When a cloud service fails, engineers need to find out why. At Microsoft, I built tools that help an AI assistant gather evidence from several services and suggest a diagnosis.",

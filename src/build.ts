@@ -2,6 +2,7 @@ import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { mark } from "./art.ts";
 import { render } from "./page.ts";
 import { auri } from "./stories/auri.ts";
+import { copilot } from "./stories/copilot.ts";
 import { diagnet } from "./stories/diagnet.ts";
 import { articlePage } from "./stories/editorial.ts";
 import { gateway } from "./stories/gateway.ts";
@@ -29,7 +30,7 @@ const copies = {
 const favicon = mark
   .replace("currentColor", "#d8efe0")
   .replace(/<path/, '<rect width="48" height="48" rx="10" fill="#1c4539" stroke="none"/><path');
-const stories = [gateway, diagnet, auri];
+const stories = [gateway, diagnet, auri, copilot];
 const articles = stories.map((story, index) =>
   articlePage(site.origin, story, stories[(index + 1) % stories.length]),
 );

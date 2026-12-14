@@ -5,6 +5,7 @@ const cases = [
   { slug: "context-gateway", id: "gateway", title: "Context Gateway" },
   { slug: "darwin-godel-machine", id: "diagnet", title: "DiagNet" },
   { slug: "auri-atelier", id: "auri", title: "Auri Atelier Pilates" },
+  { slug: "aiops-copilot", id: "copilot", title: "AIOps Copilot" },
 ];
 test("the browser color follows the chosen theme across articles and home", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
@@ -112,6 +113,17 @@ test("article links are visible on closed project cards and resolve through Page
   }
 });
 
+test("AIOps Copilot keeps its own chapters and closes with the author’s disclaimer", async ({ page }) => {
+  await page.goto("/work/aiops-copilot/");
+  await expect(page.locator("h1")).toHaveText("Did the AI diagnose the failure or just repeat a clue?");
+  const headings = page.locator(".prose h2");
+  await expect(headings).toHaveCount(5);
+  await expect(page.locator("aside a")).toHaveText(await headings.allTextContents());
+  await expect(page.locator(".prose p").last()).toHaveText(
+    "Views are my own and do not represent Microsoft.",
+  );
+});
+
 for (const [width, height] of [
   [390, 844],
   [1440, 960],
@@ -190,10 +202,10 @@ for (const [width, height] of [
         await page.getByRole("button", { name: "Switch to light theme" }).click();
         await page.locator("aside summary").click();
       }
-      const chapter = page.locator('aside [href="#skills"]');
+      const chapter = page.locator("aside a").last();
       await chapter.focus();
       await page.keyboard.press("Enter");
-      await expect(page.locator("#skills h2")).toBeInViewport();
+      await expect(page.locator(".prose section:target h2")).toBeInViewport();
     }
     expect(problems).toEqual([]);
   });

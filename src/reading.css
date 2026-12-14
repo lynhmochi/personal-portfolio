@@ -44,7 +44,8 @@
 .exhibit {
   margin: 2.3rem 0;
 }
-.mast .exhibit {
+.mast .exhibit,
+.mast .cover {
   margin: 0;
 }
 .exhibit figcaption {
@@ -289,6 +290,14 @@
 .blueprint .hub-name {
   fill: var(--paper);
 }
+.replay-checks svg {
+  max-width: 350px;
+  margin-block: 6px;
+}
+.replay-checks .questions {
+  fill: currentColor;
+  font: 400 23px var(--display);
+}
 .listing {
   background: var(--paper);
   color: var(--ink);
@@ -359,7 +368,8 @@
 #sources h2 {
   font-size: 2.1rem;
 }
-#sources p {
+#sources p,
+.prose .disclaimer {
   font-size: 0.94rem;
   color: var(--secondary);
 }
@@ -447,6 +457,9 @@
   .mast svg {
     padding: 3% 0;
     font-size: 19px;
+  }
+  .mast .diagram {
+    padding: 0;
   }
   .spread {
     padding-top: 24px;

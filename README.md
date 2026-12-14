@@ -1,6 +1,6 @@
 # Linh Dieu Nguyen — portfolio
 
-Static single-page site. Node 24 runs the TypeScript components at build time. The browser receives plain HTML, CSS, local WOFF2 fonts and small JavaScript enhancements. No functions, database, analytics, remote fonts or runtime secrets.
+Static portfolio and case studies. Node 24 runs the TypeScript components at build time. The browser receives plain HTML, CSS, local WOFF2 fonts and small JavaScript enhancements. No functions, database, analytics, remote fonts or runtime secrets.
 
 ## Local development
 
@@ -21,9 +21,11 @@ Open `http://127.0.0.1:8788/`. This builds and serves `dist` through Wrangler Pa
 
 ## Engineering articles
 
-The portfolio renders first-person case studies at `/work/context-gateway/`, `/work/darwin-godel-machine/` (DiagNet) and `/work/auri-atelier/`. Each route has its own `index.html`, canonical, share image, title and sitemap entry. The cover, title and “Read case study” form a single link. The separate “Quick overview” opens in place; existing project fragments open it directly. AIOps Copilot remains summary-only.
+The portfolio renders first-person case studies at `/work/context-gateway/`, `/work/darwin-godel-machine/` (DiagNet), `/work/auri-atelier/` and `/work/aiops-copilot/`. Each route has its own `index.html`, canonical, share image, title and sitemap entry. The cover, title and “Read case study” form a single link. The separate “Quick overview” opens in place; existing project fragments open it directly.
 
-Edit `src/stories/{gateway,diagnet,auri}.ts`. `src/stories/editorial.ts` renders the project link, author and estimated reading time in the byline, along with sections, illustrated code, diagrams, citations and navigation. `src/reading.css` extends the site’s type, spacing and color tokens. The HTML/SVG figures have no runtime diagram dependency. `assets/stories` includes the social covers and the real DiagNet viewer capture. The separate publication review sheet and private evidence are deliberately outside `dist`.
+Edit `src/stories/{gateway,diagnet,auri,copilot}.ts`. `src/stories/editorial.ts` renders the project link, author and estimated reading time in the byline, along with sections, illustrated code, diagrams, citations and navigation. `src/reading.css` extends the site’s type, spacing and color tokens. The HTML/SVG figures have no runtime diagram dependency. `assets/stories` includes the social covers and the real DiagNet viewer capture. The separate publication review sheet and private evidence are deliberately outside `dist`.
+
+AIOps Copilot is a thought experiment, not a production incident report. Its five sections include the replay diagram and close with the author’s disclaimer instead of the standard skills, next steps and evidence sections. Keep proposed evaluations distinct from shipped work. The masthead and 1200 × 630 `assets/stories/copilot.jpg` use the same wave illustration as the `#copilot` card.
 
 The Auri homepage gallery stays at four curated images. The article reuses three original screens and adds local mock captures under `assets/stories`: `auri-last-place.webp`, `auri-member-hold.webp` and `auri-instructor-hold.webp` show the same 16:00 class. The member missed the spot and joined the waitlist, then reception released the booking at 13:30. Both views show the offer expiring at 14:00. `auri-maintenance.webp` is a lossless 459 × 108 crop at (158, 601) of the original dark studio dashboard, not a live alert. When refreshing, use the local mock only and keep the role, class and time consistent. Supply intrinsic dimensions, descriptive alt text and both `en` and `vi` captions to `screenLink`. `src/shell.js` opens the images on the current page in reading order. Native links remain usable without scripts.
 

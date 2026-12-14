@@ -3,17 +3,21 @@ import { person, projects } from "../content.ts";
 import { auriViewer, documentPage, header } from "../page.ts";
 
 export type Story = {
-  id: "gateway" | "diagnet" | "auri";
   headline: [string, string];
   description: string;
   visual: string;
   lead: string;
   sections: { id: string; title: string; body: string }[];
-  skills: [string, string][];
-  next: string;
-  close: string;
-  evidence: string;
-};
+} & (
+  | { id: "copilot" }
+  | {
+      id: "gateway" | "diagnet" | "auri";
+      skills: [string, string][];
+      next: string;
+      close: string;
+      evidence: string;
+    }
+);
 
 export function figure(art: string, caption: string, style = "") {
   return `<figure class="exhibit ${style}">${art}<figcaption>${caption}</figcaption></figure>`;
@@ -72,20 +76,22 @@ export function articlePage(origin: string, story: Story, following: Story) {
   const project = projectFor(story);
   const next = projectFor(following);
   const [title, emphasis] = story.headline;
-  const chapters = [
-    ...story.sections,
-    {
-      id: "skills",
-      title: "What This Project Demonstrates",
-      body: `<dl class="competencies">${story.skills.map(([label, text]) => `<div><dt>${label}</dt><dd>${text}</dd></div>`).join("")}</dl>`,
-    },
-    {
-      id: "next",
-      title: "What I Would Build Next",
-      body: `${story.next}<p class="reflection">${story.close}</p>`,
-    },
-    { id: "sources", title: "Evidence &amp; scope", body: story.evidence },
-  ];
+  const chapters = [...story.sections];
+  if ("skills" in story) {
+    chapters.push(
+      {
+        id: "skills",
+        title: "What This Project Demonstrates",
+        body: `<dl class="competencies">${story.skills.map(([label, text]) => `<div><dt>${label}</dt><dd>${text}</dd></div>`).join("")}</dl>`,
+      },
+      {
+        id: "next",
+        title: "What I Would Build Next",
+        body: `${story.next}<p class="reflection">${story.close}</p>`,
+      },
+      { id: "sources", title: "Evidence &amp; scope", body: story.evidence },
+    );
+  }
   const words = [story.lead, ...chapters.map((ch) => ch.body)]
     .join(" ")
     .replace(/<[^>]*>/g, " ")

@@ -427,19 +427,17 @@ test("project links, persistent night theme and keyboard gallery", async ({ page
   }
 });
 
-test("paired overviews align and the summary-only project stays a disclosure", async ({ page }) => {
+test("paired overviews align and #copilot opens independently of its story link", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 960 });
   await page.goto("/#copilot");
   await page.evaluate(() => document.fonts.ready);
   const copilot = page.locator("#copilot");
   const summary = copilot.locator("summary");
   await expect(summary).toHaveAttribute("aria-expanded", "true");
-  await expect(copilot.locator("a")).toHaveCount(0);
-  await expect(copilot.locator(".case h4")).toHaveText([
-    "AIOps Copilot: the brief",
-    "How it works",
-    "Outcome",
-  ]);
+  const link = copilot.getByRole("link", { name: "AIOps Copilot — Read case study" });
+  await expect(link).toHaveAttribute("href", "/work/aiops-copilot/");
+  await expect(link.locator(".cover, h3, .text-link")).toHaveCount(3);
+  await expect(copilot.locator(".case h4")).toHaveText(["The brief", "How it works", "Outcome"]);
   const tops = await page.locator(".overview-toggle").evaluateAll((rows) =>
     rows.map((row) => Math.round(row.getBoundingClientRect().top)),
   );
@@ -447,6 +445,11 @@ test("paired overviews align and the summary-only project stays a disclosure", a
   await summary.press("Escape");
   await expect(summary).toHaveAttribute("aria-expanded", "false");
   await summary.press("Space");
+  await expect(summary).toHaveAttribute("aria-expanded", "true");
+  await link.getByText("Read case study").click();
+  await expect(page).toHaveURL(/\/work\/aiops-copilot\/$/);
+  await page.locator(".byline a").click();
+  await expect(page).toHaveURL(/\/#copilot$/);
   await expect(summary).toHaveAttribute("aria-expanded", "true");
 });
 
@@ -465,8 +468,22 @@ test("native navigation and case studies work without scripting", async ({ brows
   await expect(page.locator("#diagnet .case a")).toHaveAttribute("href", /Darwin-Godel-Machine/);
   await page.locator("#auri summary").click();
   await expect(page.locator(".thumbs a").first()).toBeVisible();
-  await page.locator("#copilot .cover").click();
+  await page.locator("#copilot summary").click();
   await expect(page.locator("#copilot .case")).toBeVisible();
   await expect(page.locator("#copilot summary")).not.toHaveAttribute("aria-expanded");
+  await page.locator("#copilot .cover").click();
+  await expect(page).toHaveURL(/\/work\/aiops-copilot\/$/);
+  await page.getByRole("link", { name: "What changed when the grade changed?" }).click();
+  await expect(page.locator("#replay h2")).toBeInViewport();
+  const checks = page.getByRole("img", { name: "Two questions about the same diagnosis" });
+  await expect(checks).toBeVisible();
+  await expect(checks).toHaveAccessibleDescription(/check consistency.*supports the explanation/);
+  await expect(checks.locator("text")).toHaveText([
+    "One answer",
+    "Grade again",
+    "Check facts",
+    "Consistent?",
+    "Supported?",
+  ]);
   await page.close();
 });
