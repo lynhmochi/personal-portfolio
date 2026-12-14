@@ -177,10 +177,10 @@ function research() {
 
 function about() {
   return `<section id="about" class="wrap split" aria-labelledby="about-title">
-    <div><h2 id="about-title">About <em>me</em></h2><img width="460" height="460" class="portrait" loading="lazy" alt="Portrait of Linh Nguyen" src="/linh.webp"></div>
+    <div><h2 id="about-title">About <em>me</em></h2><img width="460" height="460" class="portrait" loading="lazy" alt="Portrait of Linh Nguyen" src="/linh.webp?v=7b5ac449"></div>
     <div><p class="lead">I like the part of engineering where you sit beside someone and watch how they actually work.</p>
       <p>In a lab, that meant working with scientists on how they compared results. On call, it meant finding the evidence behind an AI diagnosis. I want the person using a tool to be able to question its answer.</p>
-      <p>I’m Linh, or Mochi on GitHub. I studied computer science at Knox College, where I was a teaching assistant for NLP and software engineering.</p>
+      <p>I’m Linh, but most people know me as Mochi. I studied computer science at Knox College, where I was a teaching assistant for NLP and software engineering.</p>
       <p>Outside of work, I self-host my photos and files. That infrastructure project fits on a portable SSD.</p>
     </div>
   </section>
