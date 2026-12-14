@@ -38,8 +38,9 @@ export const gateway: Story = {
   description:
     "I built Context Gateway to help developers bring a new AI assistant into a coding task. Give it a question and a size limit, and it returns short excerpts with file names and line numbers.",
   visual: budgets(),
-  lead: `<p class="opening">Imagine starting a new chat with an AI assistant halfway through fixing a bug. How do you bring it up to speed?</p>
-    <p>Say the task is to restore a database backup on a different machine. I could paste the last assistant’s explanation, but the new one would have to trust it. I’d rather give it the code that restores the backup, the lines that handle file paths, and enough information to check both.</p>
+  lead: `<p class="opening">I start a new chat halfway through a bug fix on purpose.</p>
+    <p>I use GitHub Copilot (GHCP) as my coordinator. I keep the plan and the decisions in one session. I might ask one sub-agent to trace a failure, another to fix it and a third to test the change. Each starts fresh. I assume it knows only what I put in its brief.</p>
+    <p>Say a database backup won’t restore on another machine. A long summary takes up space in every new session. A short one can turn “check the file path” into “the file path is wrong.” I’d rather give the next agent the restore function and let it check.</p>
     <p>That’s what I mean by <strong>context</strong>: the material an assistant can consult while it works. Context Gateway searches the project on my computer and builds a small packet of that material. I pass the packet to the assistant. The tool doesn’t fix the bug or choose an answer.</p>
     <p>There’s a limit to how much text an AI model can read at once. Models count text in pieces called <strong>tokens</strong>, which can be words, parts of words or punctuation. I can give the tool a token budget so there’s still room for the assistant to work. I wanted to know what I’d lose by keeping that budget small.</p>`,
   sections: [
@@ -49,15 +50,18 @@ export const gateway: Story = {
       body: `
       <p>The first experiment used 18 tasks on Context Gateway’s own codebase. For each task, the benchmark listed the files a developer would expect to open. A hit meant the packet contained an excerpt from <strong>at least one</strong> of those files. Naming a file without including its contents didn’t count. The test stopped there, before an AI attempted the task.</p>
       <p>With a 2,000-token limit, the tool found an expected file for <strong>17 of 18 tasks</strong>. The 75 files it searched contained an estimated 132,016 tokens in total. The average packet contained 1,767, or 1.34% of that text. Raising the limit to 8,000 grew the average packet to 6,164 tokens. The same file was still missing.</p>
-      <p>An earlier rerun identified the task: find the code that removes sensitive information from text. The expected file was <code>security/secrets.py</code>. Why couldn’t the tool find its own code?</p>
+      <p>The results file counted hits but didn’t identify the miss. An earlier rerun pinpointed the task: find the code that removes sensitive information from text. The expected file was <code>security/secrets.py</code>. Why couldn’t the tool find its own code?</p>
       <p>The explanation emerged from a separate review of the scanner. Before any search, the tool builds an index, a searchable catalog of the project. To keep sensitive files out, the scanner skips names matching <code>secrets.*</code>. That rule also caught the source file responsible for removing sensitive information.</p>
-      <p>I’d keep the conservative default and give developers a way to see which files were left out. A better ranking algorithm can move a result up the list. It can’t recover a file that was never on it.</p>`,
+      <p>The index report counted skipped files by reason but didn’t name them. I’d keep the conservative default and let a developer ask, “Which rule excluded this path?” A better ranking algorithm can move a result up the list. It can’t recover a file that was never on it.</p>`,
     },
     {
       id: "path",
       title: "From a folder of code to a handoff",
       body: `
       <p>I built the tool in Python with two ways in. A developer can type a command in a terminal. An AI application can ask for the same information through the Model Context Protocol (MCP), a standard for connecting AI software to tools. Either way, the index stays on the developer’s machine.</p>
+      <p>If I know the file, I open it. If I know only the question, I call <code>context_assemble</code>. I built the MCP server so GHCP and its sub-agents could make that call instead of searching the repository from scratch.</p>
+      <p>For the backup, I’d set a small token budget and ask, “Where does the restore function resolve relative paths?” If two agents need the same evidence, I put the same excerpts in both briefs, with file names and line numbers. I don’t rely on a second search. Recent edits get a ranking boost that fades over time.</p>
+      <!-- [how I built this MCP server to elevate my daily multi-agent workflow](TODO_MCP_ARTICLE_URL) -->
       ${architecture(
         [
           [
@@ -85,7 +89,7 @@ export const gateway: Story = {
         ["Handoff packet", "Cited excerpts", "Local receipt"],
       )}
       <p>The first search looks for words in the question. SQLite’s full-text search engine, FTS5, uses a ranking method called BM25 to weigh those matches. The second represents each passage as a list of numbers, or vector, and compares it with the question’s vector. The default uses a local calculation called feature hashing. It doesn’t require a hosted model, but it compares the question with every stored vector and can miss similarities in meaning.</p>
-      <p>Combining the two searches didn’t always help. In a separate test with 27 questions about Python’s standard library, word search alone put an expected module in the top five 25 times. The combined search did so 23 times. With those questions and that particular vector representation, the extra computation bought me fewer matches.</p>`,
+      <p>Combining the two searches didn’t always help. In a separate test with 27 questions about Python’s standard library, word search alone put an expected module in the top five 25 times. The combined search did so 23 times. The gateway still uses both by default. That experiment measured search results, not handoffs. Before changing the default, I’d hold the tasks and token budget fixed and compare which callers and tests make it into each packet.</p>`,
     },
     {
       id: "budget",
@@ -124,7 +128,8 @@ if terms:
       id: "receipts",
       title: "What the next assistant actually knows",
       body: `
-      <p>Suppose I edit the restore function after the tool has indexed it. How does the tool know the copy it saved is out of date? It checks a fingerprint of the file’s contents, called a hash. One test changes a file without changing its size or timestamp. The tool withholds the outdated excerpt and warns the caller.</p>
+      <p>If I edit the restore function after indexing it, the gateway checks a fingerprint of the file’s contents, called a hash. By default, it withholds the stale excerpt and tells me to run the indexer again.</p>
+      <p>One test replaces the last letter of <code>total</code> with the digit <code>1</code> and restores the original timestamp. The size and timestamp still match. The hash doesn’t. The test checks that the excerpt is missing and the warning names the file.</p>
       <p>A receipt lists the excerpts, their fingerprints and how much detail the tool sent. If the same assistant asks again, I can use the receipt to skip unchanged excerpts and flag changes. A new assistant still needs the text. The receipt tells me a packet existed, not that this assistant read it.</p>
       <p>Even the text limit needs checking. In a separate sweep, a quick estimate based on character count put all 144 packets within budget. A second counter that splits text into tokens found that only 141 fit. Using that counter while assembling the packets brought all 144 within their limits. That’s evidence about one way of counting text, not a reduction in anyone’s bill.</p>`,
     },
