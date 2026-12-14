@@ -283,7 +283,7 @@ FORM: Botanical plate, direction 4, facing-page composition, seed 83f8b35e.
   <link rel="preload" as="font" type="font/woff2" href="/italic.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/manrope.woff2" crossorigin>
   <link rel="stylesheet" href="/site.css">
-  ${article ? '<link rel="stylesheet" href="/reading.css">' : ""}
+  ${article ? '<link rel="stylesheet" href="/reading.css">\n  <script src="/reading.js" defer></script>' : ""}
   <script src="/theme.js"></script>
 </head>
 <body${article ? ' class="reading"' : ""}>

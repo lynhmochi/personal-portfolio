@@ -207,6 +207,20 @@
 .spread :where(aside) a {
   color: var(--secondary);
 }
+.spread aside a[aria-current="location"] {
+  position: relative;
+  isolation: isolate;
+  color: var(--jade);
+}
+.spread aside a[aria-current="location"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 4px;
+  inset-inline: -8px;
+  background: var(--wash);
+  border-inline-start: 3px solid currentColor;
+}
 .prose {
   font-size: 1.115rem;
   line-height: 1.78;

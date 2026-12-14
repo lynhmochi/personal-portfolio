@@ -139,6 +139,96 @@ test("AIOps Copilot keeps its own chapters and closes with the author’s discla
   );
 });
 
+test("contents follow the reading line through gaps, illustrations and reverse jumps", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const current = page.locator('aside a[aria-current="location"]');
+  const sections = page.locator(".prose > section[id]");
+  for (const { slug } of cases) {
+    await page.goto(`/work/${slug}/`);
+    await page.evaluate(() => document.fonts.ready);
+    const url = page.url();
+    const ids = await sections.evaluateAll((nodes) => nodes.map((node) => `#${node.id}`));
+    const second = sections.nth(1);
+    const placeHeading = (y: number) =>
+      second.evaluate((el, offset) => scrollBy(0, el.getBoundingClientRect().top - offset), y);
+
+    await placeHeading(200);
+    await expect(current).toHaveAttribute("href", ids[0]);
+    await placeHeading(160);
+    await expect(current).toHaveAttribute("href", ids[1]);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect(current).toHaveAttribute("href", ids[ids.length - 1]);
+    await second.evaluate((el) => {
+      const { top, height } = el.getBoundingClientRect();
+      scrollBy(0, top + height / 2);
+    });
+    await expect(current).toHaveAttribute("href", ids[1]);
+    await placeHeading(200);
+    await expect(current).toHaveAttribute("href", ids[0]);
+    expect(page.url()).toBe(url);
+  }
+});
+
+test("clamped Auri links keep their native keyboard and history destinations", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1300 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/work/auri-atelier/#sources");
+  const current = page.locator('aside a[aria-current="location"]');
+  await expect(current).toHaveAttribute("href", "#sources");
+  const end = await page.evaluate(() => scrollY);
+  await page.locator('aside a[href="#next"]').press("Enter");
+  await expect(page).toHaveURL(/#next$/);
+  await expect(current).toHaveAttribute("href", "#next");
+  expect(await page.evaluate(() => scrollY)).toBe(end);
+  await page.goBack();
+  await expect(current).toHaveAttribute("href", "#sources");
+  await page.goForward();
+  await expect(current).toHaveAttribute("href", "#next");
+  await page.goBack();
+  await page.locator("#race").evaluate((el) => el.scrollIntoView());
+  await expect(current).toHaveAttribute("href", "#race");
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(current).toHaveAttribute("href", "#next");
+  await expect(page).toHaveURL(/#sources$/);
+  await page.locator('aside a[href="#sources"]').press("Enter");
+  await expect(current).toHaveAttribute("href", "#sources");
+});
+
+test("a short sticky rail reveals changes without taking over manual scrolling or focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/work/auri-atelier/#next");
+  const aside = page.locator(".spread aside");
+  const current = aside.locator('a[aria-current="location"]');
+  await expect(current).toHaveAttribute("href", "#next");
+  await page.setViewportSize({ width: 1024, height: 480 });
+  const summary = aside.locator("summary");
+  await summary.focus();
+  const top = await page.locator("#next").evaluate((el) => {
+    el.scrollIntoView();
+    return scrollY;
+  });
+  await expect(current).toHaveAttribute("href", "#next");
+  await expect(current).toBeInViewport({ ratio: 1 });
+  expect(await aside.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => scrollY)).toBe(top);
+  await expect(summary).toBeFocused();
+  await aside.evaluate((el) => {
+    el.scrollTop = 0;
+    scrollBy(0, 20);
+    return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  });
+  await expect(aside).toHaveJSProperty("scrollTop", 0);
+  await page.locator("#scope").evaluate((el) => el.scrollIntoView());
+  await expect(current).toHaveAttribute("href", "#scope");
+  await expect(current).toBeInViewport({ ratio: 1 });
+});
+
 for (const [width, height] of [
   [390, 844],
   [1440, 960],
@@ -215,12 +305,14 @@ for (const [width, height] of [
         .toEqual([]);
       if (width === 390) {
         await page.getByRole("button", { name: "Switch to light theme" }).click();
+        await expect(page.locator("aside details")).toHaveJSProperty("open", false);
         await page.locator("aside summary").click();
       }
       const chapter = page.locator("aside a").last();
       await chapter.focus();
       await page.keyboard.press("Enter");
       await expect(page.locator(".prose section:target h2")).toBeInViewport();
+      await expect(chapter).toHaveAttribute("aria-current", "location");
     }
     expect(problems).toEqual([]);
   });

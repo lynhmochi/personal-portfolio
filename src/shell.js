@@ -6,11 +6,6 @@ export function find(selector) {
   return el;
 }
 
-const contents = document.querySelector(".spread aside details");
-if (contents instanceof HTMLDetailsElement && matchMedia("(max-width:980px)").matches) {
-  contents.open = false;
-}
-
 /** @param {string} scope @param {(direction:number)=>void} move */
 export function controls(scope, move) {
   find(`${scope} .controls`).hidden = false;

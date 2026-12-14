@@ -22,6 +22,7 @@ const copies = {
   "manrope-license.txt": `${sans}/LICENSE`,
   "theme.js": "src/theme.js",
   "shell.js": "src/shell.js",
+  "reading.js": "src/reading.js",
   "reading.css": "src/reading.css",
   "site.js": "src/site.js",
   "site.css": "src/site.css",
