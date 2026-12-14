@@ -9,9 +9,9 @@ export type Story = {
   lead: string;
   sections: { id: string; title: string; body: string }[];
 } & (
-  | { id: "copilot" }
+  | { id: "copilot" | "auri" }
   | {
-      id: "gateway" | "diagnet" | "auri";
+      id: "gateway" | "diagnet";
       skills: [string, string][];
       next: string;
       close: string;

@@ -349,11 +349,14 @@
   font-weight: 750;
   color: var(--jade);
 }
+.ledger thead {
+  overflow-wrap: normal;
+}
 .ledger td:nth-child(2),
 .ledger th:nth-child(2) {
   text-align: left;
 }
-.ledger tbody tr:nth-child(4) {
+.ledger .held {
   background: var(--wash);
 }
 .competencies > div {

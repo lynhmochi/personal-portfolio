@@ -14,72 +14,73 @@ export const auri: Story = {
   id: "auri",
   headline: ["Who gets the", "last spot?"],
   description:
-    "Auri is a small Pilates studio with about 100 clients across two branches. I built one app for members to reserve classes, staff to manage bookings and instructors to take attendance.",
+    "I was a client at Auri before Auri became my client. I saw a booking conflict at reception and offered to help. The studio hired me to build one booking system for both branches.",
   visual: mockScreen(
-    screens[2],
-    "Reception’s view.",
-    "The 9 a.m. class has three of four places booked, but none of those three members has checked in yet. These are sample bookings.",
+    {
+      src: "/stories/auri-instructor-hold.webp",
+      en: "Instructor’s roster",
+      vi: "Danh sách lớp học",
+      width: 2240,
+      height: 1640,
+      alt: "Instructor’s 16:00 roster showing no confirmed bookings, one held place and an offer expiring at 14:00",
+    },
+    "Full, with nobody booked.",
+    "It’s too late to cancel, so the app holds the spot for the only person on the waitlist and asks before spending their credit.",
     true,
   ),
-  lead: `<p class="opening">I was a client at Auri before Auri became my client.</p>
-    <p>One day at the studio, I watched the front desk untangle a booking conflict caused by a miscommunication. At the time, the team tracked reservations in Excel.</p>
-    <p>I offered to help. Auri commissioned me to build the booking app.</p>
-    <p>Here’s how a booking works. A member pays for a package of classes at the studio. Each prepaid visit is a <strong>credit</strong>. To book a class, the member needs both an open spot and a credit that covers that class. If the class is full, the member can join a waitlist without spending a credit.</p>
-    <p>I still used a spreadsheet. Switching from Excel to Google Sheets alone would have left the same question unanswered: <strong>when is a place actually confirmed?</strong> The app now checks the spot and the credit together before it says yes.</p>`,
+  lead: `<p>Auri tracked reservations in Excel. A miscommunication left the front desk sorting out who had a spot.</p>
+    <p class="opening">I still used a spreadsheet.</p>
+    <p>Changing tools wouldn’t answer the question: <strong>when is a place actually confirmed?</strong></p>
+    <p>In the local simulation above, the instructor’s roster for a 16:00 private class says “No bookings yet” and “Full”. Both are right. A <strong>hold</strong> gives one member until 14:00 to decide. Nobody else can book, but the member hasn’t spent a <strong>credit</strong> (one prepaid visit).</p>
+    <p>For an ordinary booking, two things have to happen together: add the member to the roster and deduct a credit.</p>`,
   sections: [
     {
       id: "scope",
-      title: "One studio, two branches, one set of books",
+      title: "Two calendars, one balance",
       body: `
-      <p>Because the studio already handles payment in person, the app starts with the credits a member has purchased. A second checkout flow wouldn’t solve the problem of two branches working from the same balance.</p>
-      <p>Each branch needs its own schedule. A member’s balance, however, follows the member. If someone spends their last eligible credit at one branch, the other desk needs to see that change. I attached the location to the class and kept bookings and package balances in one private Google Sheets workbook. Google Apps Script runs the rules for both branches, so the studio doesn’t have to operate a separate database service.</p>
+      <p>Auri is a Pilates studio with about 100 clients across two branches. Members buy packages in person, so I didn’t build a second checkout. Each branch has its own calendar, but both draw on the same prepaid packages.</p>
+      ${mockScreen(
+        screens[0],
+        "A sample package.",
+        "This member has four of six group visits left across both branches.",
+      )}
       ${mockScreen(
         screens[1],
         "Two branches, one search.",
-        'On the Vietnamese booking screen, <span lang="vi">Cả hai</span> means both locations. The two 10 a.m. classes below it are at different branches. The private class has a spot open, but this member would need a different package to book it.',
-      )}
-      <p>A client count tells me very little about the busiest minute of the week. It takes only two people looking at the same opening to create a race. That’s where I put the engineering effort: making sure that an out-of-date schedule can’t sell the same place twice.</p>`,
+        'In this example, <span lang="vi">Cả hai</span> means both locations. The 10 a.m. private class has room, but this member’s package doesn’t cover it.',
+      )}`,
     },
     {
       id: "views",
-      title: "From a phone to the class roster",
+      title: "Why I chose Apps Script and Sheets",
       body: `
-      <p>I built separate views in English and Vietnamese over a shared set of booking rules. Members see what they can book, reception manages the waitlist across locations, and instructors see who is due to walk through the door.</p>
-      <p>For each booking I had to update two records: who’s coming to class and how many credits that member has left. What happens if only one update succeeds? A transactional database can apply both changes together or neither. With Sheets, I had to build that coordination into the app.</p>
+      <p>I wanted the studio to run both calendars from its own Google account. Google Apps Script serves the web app, runs the booking rules and schedules follow-up work without a separate hosting bill. I’d watch the account’s limits on simultaneous requests and daily email.</p>
+      <p>I built English and Vietnamese screens for each role in HTML, CSS and plain JavaScript. Members can book from a phone without loading the staff dashboard. Reception manages the waitlist and instructors take attendance.</p>
+      ${mockScreen(
+        screens[2],
+        "Reception’s dashboard.",
+        "Three of four spots are booked for 9 a.m. Nobody has checked in.",
+      )}
+      <p>Both desks use the app, which keeps bookings and balances in one private Google Sheets workbook. MailApp sends confirmations from a queue. I didn’t have to run a separate database, but I did have to handle competing bookings and recover interrupted updates in the app.</p>
+      <p>The app can delay a refresh while someone fills in a form. Even an instant refresh can’t close the gap between seeing a spot and tapping “Book”.</p>
       ${architecture(
         [
-          [
-            "Member · reception · instructor",
-            "Each person sees the schedule as it was when their page last refreshed.",
-          ],
-          [
-            "Apps Script server",
-            "Check who is asking and what they’re allowed to do. Handle one booking at a time so two requests can’t spend the same credit.",
-          ],
-          [
-            "Booking and credit rules",
-            "Count confirmed bookings and spots temporarily held for people on the waitlist. Find a prepaid package that covers the class.",
-          ],
-          [
-            "Private workbook",
-            "Record the changes before applying them. Mark them complete so the app can tell which updates still need work.",
-          ],
-          [
-            "Follow-up work",
-            "Process the waitlist and send email separately. A scheduled job can retry unfinished work.",
-          ],
+          ["Request", "Check who’s asking and what they’re allowed to book."],
+          ["Spot", "Check the roster, active holds and waitlist."],
+          ["Credit", "Find a prepaid visit that covers the class."],
         ],
-        "A phone can show an opening, but only the server can confirm it. When a member cancels in time, the app owes that member a credit and the waitlist a turn.",
-        ["Refundable cancellation", "Restore credit", "Check waitlist"],
-      )}
-      <p>A page checks for changes and can defer refreshing while someone is interacting with it. That’s kinder to a person halfway through a form, but it means the display can be out of date. A faster refresh wouldn’t remove the gap between looking at a place and asking for it.</p>`,
+        "A phone can show an opening, but only the server can confirm it.",
+        ["Confirm booking", "Add to roster", "Deduct one credit"],
+      )}`,
     },
     {
       id: "race",
       title: "Two people saw one opening",
       body: `
-      <p>Two simulations started with the same setup: two eligible members, one credit each and a single opening visible on both screens. The second simulation reversed the order of their requests. The requests ran one after the other against the same outdated view, not simultaneously on Google’s servers.</p>
-      <p>The first member whose request reached the booking logic got the spot. The other saw that the class was full, kept their credit and could choose whether to join the waitlist. If the first member tapped again, the app returned the existing reservation. A retry should answer “did it work?” without charging twice.</p>
+      <p>A client count tells me very little about the busiest minute of the week.</p>
+      <p>In two local simulations, A and B each had one eligible credit. Both screens showed one opening. The requests ran one after the other, A first in one run and B first in the other, not simultaneously on Google’s servers.</p>
+      <p>The server checks the current records, not the count on either screen. In both runs, the first member got the spot. A repeat tap returned the existing booking. The other member kept their credit.</p>
+      <p>For the 16:00 example, let’s follow the order where A books first. B joins the waitlist. That doesn’t spend a credit or set one aside.</p>
       ${mockScreen(
         {
           src: "/stories/auri-last-place.webp",
@@ -89,59 +90,41 @@ export const auri: Story = {
           height: 1440,
           alt: "Booking dialog for the 16:00 private class showing 0 of 1 place left and an option to join the waitlist",
         },
-        "The last spot disappears.",
-        "In the local app, another member took the 16:00 spot while this dialog was open. When the original member tried to confirm, the app refreshed the count and offered ‘Join waitlist’ instead. Joining costs no credit.",
+        "B’s screen.",
+        "A booked while B had this dialog open. Now B can choose “Join waitlist”.",
       )}
+      <p>Two people can race for one spot. <strong>One person can also race for two spots with one credit.</strong></p>
+      <p>A lock per class would miss that second case. I chose one script-wide lock: only one booking at a time can check and change the records. Even unrelated bookings can block each other, and a request can fail if it waits too long.</p>
       ${snippet(
-        "Booking decision · illustrative pseudocode",
-        `with exclusive access:
-    if already booked: return existing reservation
-    respect earlier claims on the seat
-    check capacity and eligibility again
-    record booking, purchase, debit and mail intent
-deliver notifications separately`,
-        3,
-        "A simplified decision path for an ordinary prepaid booking, not client source. Earlier queue work can persist even when this request is declined.",
-      )}
-      <p>I chose one script-wide lock. It’s easy to reason about: while one booking checks the seat and spends the credit, another booking has to wait. The cost is that even unrelated bookings at different branches can block each other, and a busy request can fail. Locking each class separately would allow more bookings through, but two different classes could still compete for the same member’s last credit.</p>`,
+        "Ordinary booking · illustrative pseudocode",
+        `under the shared lock:
+    finish interrupted journal entries
+    if already booked: return that booking
+    process earlier waitlist claims (may create a hold)
+    recheck capacity, counting active holds
+    recheck package eligibility
+    if either check fails: decline
+    journal the booking, debit and email task
+    apply those changes
+send queued email outside the lock`,
+        4,
+        "Declining a new booking doesn’t undo earlier work on the waitlist.",
+      )}`,
     },
     {
       id: "credit",
       title: "A refund needs a destination",
       body: `
-      <p>Imagine a member with two credits. One expires tomorrow. The other is already set aside for a recurring weekly class. The screen could say “two credits” even though neither is available for a new class next week. For an ordinary booking, the app uses the earliest-expiring eligible purchase that covers the class through its end and records which purchase it used.</p>
-      ${mockScreen(
-        screens[0],
-        "What the member can see.",
-        "This sample member has four of six group-class credits left. The dashboard shows the next reservation and a Cancel booking action. The balance belongs to the package, not the branch.",
-      )}
-      <p>On a refundable cancellation I can restore the credit to that purchase without moving its expiry date. A single counter would make the arithmetic easier and the result less faithful: a returned credit could silently acquire a different lifetime.</p>
-      ${figure(
-        `<table class="ledger"><caption>Late release · local scenario</caption><thead><tr><th scope="col">Event</th><th scope="col">Seat</th><th scope="col">A</th><th scope="col">B</th></tr></thead>
-        <tbody>${[
-          ["Both see a place", "Open", 1, 1],
-          ["A books", "A booked", 0, 1],
-          ["B joins the queue", "A booked", 0, 1],
-          ["Desk refunds A; B gets an offer", "Held for B", 1, 1],
-          ["B accepts", "B booked", 1, 0],
-          ["B retries", "B booked", 1, 0],
-        ]
-          .map(
-            ([event, status, a, b]) =>
-              `<tr><th scope="row">${event}</th><td>${status}</td><td>${a}</td><td>${b}</td></tr>`,
-          )
-          .join("")}</tbody></table>`,
-        "A separate one-credit example. A and B are simulated members; their columns show remaining credits. When reception refunds A, the app sets the spot aside for B. That temporary reservation is called a hold.",
-      )}
-      <p>Putting the seat and the balance side by side exposed the missing state in a simple “available or booked” model. A hold consumes capacity without consuming a credit or adding someone to the class list.</p>`,
+      <p>Which purchase paid for A’s visit? I skip credits already set aside for recurring classes. Of the eligible purchases valid through the end of class, I use the one that expires first.</p>
+      <p>I save that choice with the booking. If reception refunds A, the credit goes back to the original purchase without extending its expiry date.</p>`,
     },
     {
       id: "deadline",
       title: "A deadline changes consent",
       body: `
-      <p>Joining a waitlist checks eligibility, but it doesn’t reserve a credit. A member can use that credit elsewhere. When a place opens I have to check the queue again, in order, for a valid package, a usable credit and no conflicting booking.</p>
-      <p>If the member can still cancel online, the system can promote the next eligible person automatically and charge the credit. Once that window has closed, automatic promotion could leave someone paying for a class they can no longer cancel. I switch to a timed offer. Opening the email doesn’t accept it. Acceptance rechecks who owns the hold, whether the place is still valid and whether the member can still pay.</p>
-      <p>Back to the 16:00 private class. The member who missed the last place joined the waitlist. At 13:30 in the local mock, reception released the original booking with a refund. The noon cancellation deadline had passed, so the app gave the waiting member 30 minutes to decide. Here’s how the same spot looked to two people at that moment.</p>
+      <p>A <strong>promotion</strong> moves someone from the waitlist into a booking. I let the app book the next eligible person automatically and deduct a credit while they can still cancel online. For this 16:00 class, that includes noon exactly, four hours before it starts.</p>
+      <p>One millisecond later, automatic promotion would charge B for a class they could no longer cancel. The app offers the spot instead. A test checks both sides of that cutoff.</p>
+      <p>At 13:30 in the local example, only reception could release A’s spot. The desk chose “Refund” rather than “Forfeit”, so A got the credit back. B’s 30-minute offer would expire at 14:00. Opening the email didn’t count as accepting.</p>
       ${mockScreen(
         {
           src: "/stories/auri-member-hold.webp",
@@ -151,31 +134,35 @@ deliver notifications separately`,
           height: 1728,
           alt: "Member’s My bookings page showing Place on hold, no credit deducted yet, and buttons to accept or decline before 14:00",
         },
-        "The member has a choice.",
-        "The confirmed list is empty. Under ‘On the waitlist’, the member can choose ‘Accept and use 1 credit’ or ‘Decline offer’. The app shows the deadline before asking for a decision.",
+        "B’s choice.",
+        "“Accept and use 1 credit” or “Decline offer”. No credit has been deducted.",
       )}
-      ${mockScreen(
-        {
-          src: "/stories/auri-instructor-hold.webp",
-          en: "Instructor’s roster",
-          vi: "Danh sách lớp học",
-          width: 2240,
-          height: 1640,
-          alt: "Instructor’s 16:00 roster showing no confirmed bookings, one held place and an offer expiring at 14:00",
-        },
-        "The instructor sees the same hold.",
-        "‘No bookings yet’ and ‘Full’ are both correct. There’s no confirmed attendee, but the only place is reserved until the offer expires at 14:00 or the member responds.",
-      )}
-      <p>At the exact cancellation deadline, the automatic booking rule still applies. One millisecond later, the app must offer the spot instead. A test checks both sides of that boundary. Overnight rules can also shift the deadline, so the server makes the decision rather than relying on a phone’s countdown.</p>`,
+      <p>That’s why the instructor’s empty roster at the top says “Full”. Only B can take the spot. On acceptance, the app rechecks the hold’s owner, capacity, B’s credit and any conflicting bookings.</p>
+      <p>If B declines, misses the deadline or no longer qualifies, B spends nothing. The waitlist can move on to the next eligible person.</p>
+      ${figure(
+        `<table class="ledger"><caption>The 16:00 class · illustrative example</caption>
+        <thead><tr><th scope="col">Event</th><th scope="col">Seat</th><th scope="col">A’s credits</th><th scope="col">B’s credits</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Both see a spot</th><td>Open</td><td>1</td><td>1</td></tr>
+          <tr><th scope="row">A books</th><td>A booked</td><td>0</td><td>1</td></tr>
+          <tr><th scope="row">B joins the waitlist</th><td>A booked</td><td>0</td><td>1</td></tr>
+          <tr><th scope="row">Desk refunds A</th><td>Waitlist check pending</td><td>1</td><td>1</td></tr>
+          <tr class="held"><th scope="row">B gets an offer</th><td>Held for B</td><td>1</td><td>1</td></tr>
+          <tr><th scope="row">B accepts</th><td>B booked</td><td>1</td><td>0</td></tr>
+          <tr><th scope="row">B retries</th><td>B booked</td><td>1</td><td>0</td></tr>
+        </tbody></table>`,
+        "A walk-in can’t take the spot while the waitlist check is pending. The hold changes who can book without changing either balance.",
+      )}`,
     },
     {
       id: "recovery",
-      title: "The next booking shouldn’t own your refund",
+      title: "A failed promotion shouldn’t undo a refund",
       body: `
-      <p>One consequential change was separating a cancellation from the next booking. If I release a spot, restore the first person’s credit and book the next person in one operation, a problem with the next person’s account can put the first person’s refund at risk.</p>
-      <p>Instead, the app saves the refund together with a task to check the waitlist. It runs that task separately. A damaged account can still delay the line and require repair, but it no longer gets to undo the original refund. A new arrival can’t simply jump the line.</p>
-      <p>The app keeps a journal, a written record of each intended update. If a process stops halfway through, the next request that takes the lock can finish the outstanding updates. That protection depends on everyone writing through the app. It can’t guarantee recovery if someone edits the workbook directly, storage runs out or the app loses access.</p>
-      <p>Email has a different failure boundary. A message can leave the sender just before execution stops, so a retry may send it twice. I keep delivery separate from the reservation. The authoritative answer to “am I booked?” lives in the booking record, not the inbox.</p>
+      <p>Suppose reception refunds A and the app then finds a problem with B’s account. A should already have the credit back. B should still be first in line. And the person who just opened the app shouldn’t be able to take the spot.</p>
+      <p>I record the release, refund and task to check the waitlist together. The app handles B separately. A damaged record is different from an ineligible member: the line may have to wait until staff can tell whether B qualifies.</p>
+      <p>The lock keeps requests apart. Looking up an existing booking handles a repeat tap. Neither can finish a booking interrupted halfway through.</p>
+      <p>Before applying a booking, I record the intended roster entry and balance in a journal, each with a stable record ID. For A’s last credit, the journal says “set this purchase’s balance to zero”, not “subtract one”. If the script stops after updating the balance but before marking the work complete, the next request under the lock can find that purchase by ID, write zero again and finish the booking.</p>
+      <p>Direct edits to the workbook, running out of storage or losing access can break that recovery. Email has a different risk: if the script stops just after sending, a retry can send a second confirmation without spending a second credit.</p>
       ${mockScreen(
         {
           src: "/stories/auri-maintenance.webp",
@@ -185,37 +172,32 @@ deliver notifications separately`,
           height: 108,
           alt: "Maintenance warning about overdue background work for waitlist offers and email retries",
         },
-        "What reception sees if background work stops.",
-        "This detail from the opening dashboard warns that no maintenance run has succeeded in 45 minutes. It tells staff to check the automation before relying on waitlist offers or email retries. This is a simulated warning, not a production incident.",
-      )}
-      <p>During the technical review, an AI coding agent ran 20 existing backend tests offline. All passed, including checks for interrupted writes, purchase expiry, the cutoff, offer ownership, roster visibility and mail failure. The agent also ran the two stale-view simulations separately from that suite. Neither exercise measures production throughput or real email delivery.</p>`,
+        "A simulated warning.",
+        "Reception sees that no maintenance run has succeeded in 45 minutes.",
+      )}`,
+    },
+    {
+      id: "skills",
+      title: "What I tested and what I didn’t",
+      body: `
+      <p>The test I’d show another engineer starts with a successful booking. It repeats the operation, forcing a failure at a different write each time. An unrelated request triggers recovery. The member retries. The booking and credit records have to match the uninterrupted run.</p>
+      <p>For this case study, an AI coding agent ran the entire backend test file for the version described here. All 93 tests passed offline with simulated Google services. That included the cancellation cutoff, a damaged waitlist record and a second attempt to accept the same offer.</p>
+      <p>The two simulations with outdated schedules ran separately. Neither exercise measured how many bookings the live app can handle or whether emails reached real inboxes.</p>`,
+    },
+    {
+      id: "sources",
+      title: "Evidence &amp; scope",
+      body: `
+      <p>This was commissioned, AI-assisted work. The screenshots show the actual app running locally with sample data. The dashboard, package balance and branch filter are separate examples from the 16:00 class.</p>
+      <p>The simulations don’t recreate what I witnessed at reception. The studio’s client count doesn’t measure app usage. The pseudocode is illustrative. The repository, studio records and live app are private.</p>`,
+    },
+    {
+      id: "next",
+      title: "When I’d move off Sheets",
+      body: `
+      <p>I’d measure how long the oldest waitlist promotion has been pending. If the line stalls while bookings go through quickly, I’d fix the follow-up work first.</p>
+      <p>At peak times I’d measure how long bookings wait for the lock and how often requests come back busy. If unrelated bookings routinely block each other across branches, I’d move reservations and credits together into a transactional database and reuse these scenarios as migration tests.</p>
+      <p class="reflection">An empty place is a physical fact. An available place is a promise. The booking system has to know the difference.</p>`,
     },
   ],
-  skills: [
-    [
-      "Initiative",
-      "I spotted a problem as a customer, offered to help and built a working booking system for both branches.",
-    ],
-    [
-      "Scope and architecture",
-      "I built one booking system around the studio’s in-person payments, with shared rules for spending and restoring credits across both locations.",
-    ],
-    [
-      "Product modeling",
-      "I translated a cancellation policy into two distinct kinds of commitments: a reservation and an offer.",
-    ],
-    [
-      "Concurrency and recovery",
-      "I treated capacity and credits as shared resources and separated a valid refund from fallible follow-up work.",
-    ],
-    [
-      "Interface design",
-      "I gave members, reception and instructors different answers to different questions about the same seat.",
-    ],
-  ],
-  next: `<p>I wouldn’t use a particular client count as the trigger for a database migration. I’d measure how long bookings wait for the lock during peak periods, how often a request comes back busy and how long the oldest promotion has been pending. If the queue stalls while bookings go through quickly, I’d fix the follow-up work first. If unrelated bookings routinely block one another across branches, I’d move reservations and credits together into a transactional database and reuse these scenarios as migration tests.</p>`,
-  close:
-    "An empty place is a physical fact. An available place is a promise. The booking system has to know the difference.",
-  evidence: `<p>This was commissioned, AI-assisted work. Every screenshot shows the actual app running locally with sample data. The full-class dialog, member offer and instructor roster follow the same 16:00 private class. The dashboard, branch filter and package balance are separate examples.</p>
-    <p>The opening describes my experience as a client. The later simulations are not reconstructions of that incident. The studio’s client count is not a measure of app usage. The code illustration is pseudocode; the client repository, operational records and live app are private.</p>`,
 };
