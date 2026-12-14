@@ -107,7 +107,7 @@ export function articlePage(origin: string, story: Story, following: Story) {
     .trim()
     .split(/\s+/).length;
   const body = `${header("/")}
-    <main id="main" class="wrap">
+    <main id="main" tabindex="-1" class="wrap">
     <article class="feature ${story.id}">
       <div class="mast">
         <div><h1>${title} <em>${emphasis}</em></h1>

@@ -62,6 +62,11 @@ for (const [width, height] of [
     }
     if (process.env.PORTFOLIO_CAPTURES) {
       await page.screenshot({ path: info.outputPath(`hero-${width}.png`) });
+      await page.locator(".theme").click();
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: info.outputPath(`hero-dark-${width}.png`) });
+      await page.locator(".theme").click();
+      await page.mouse.move(0, 0);
       await page.evaluate(async () => {
         await Promise.all(
           [...document.images]
@@ -115,7 +120,214 @@ for (const [width, height] of [
   });
 }
 
+const withScrollbars = test.extend({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
+for (const [width, height, delay] of [
+  [390, 844, "module"],
+  [1440, 900, "module"],
+  [390, 844, "fonts"],
+  [1440, 900, "fonts"],
+  [320, 700, "both"],
+  [768, 1024, "both"],
+] as const) {
+  withScrollbars(`cold load at ${width}px stays stable when delaying ${delay}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+    let release!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const resources = {
+      module: /\/site\.js$/,
+      fonts: /\.woff2$/,
+      both: /(?:\/site\.js|\.woff2)$/,
+    };
+    await page.route(resources[delay], async (route) => {
+      await ready;
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    await page.locator(".study figcaption").waitFor();
+    const geometry = () =>
+      page.evaluate(async () => {
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        });
+        const anchors = document.querySelectorAll(".brand, .utilities, main, h1, .intro p, .stage, .legend");
+        return Array.from(anchors, (el) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return [x, y, width, height];
+        });
+      });
+    if (delay === "module") await page.evaluate(() => document.fonts.ready);
+    const before = await geometry();
+    const shifts = await page.evaluateHandle(() => {
+      const entries: PerformanceEntry[] = [];
+      const observer = new PerformanceObserver((list) => entries.push(...list.getEntries()));
+      observer.observe({ type: "layout-shift" });
+      return () => {
+        entries.push(...observer.takeRecords());
+        observer.disconnect();
+        return entries.map((entry) => entry.toJSON().value);
+      };
+    });
+    release();
+    await page.waitForLoadState();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator(".study .controls")).toBeVisible();
+    const after = await geometry();
+    expect.soft(await shifts.evaluate((read) => read())).toEqual([]);
+    expect(after).toEqual(before);
+    const overflow = await page.locator("html").evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow).toBe(0);
+  });
+}
+
+test("mobile navigation and native overviews survive a failed page module", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/site.js", (route) => route.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Toggle navigation" }).press("Enter");
+  await page.getByRole("link", { name: "Work", exact: true }).press("Enter");
+  await expect(page.locator("#work")).toBeInViewport();
+  await expect(page.locator(".study .controls")).toBeHidden();
+  await page.locator("#auri summary").press("Enter");
+  const thumbnail = page.locator(".thumbs a").first();
+  await expect(thumbnail).toBeVisible();
+  await expect(thumbnail).toHaveAttribute("href", /member-overview.*\.webp$/);
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  withScrollbars.describe(`Native scrollbars, JavaScript ${javaScriptEnabled ? "on" : "off"}`, () => {
+    withScrollbars.use({ javaScriptEnabled, reducedMotion: "reduce" });
+
+    withScrollbars("navigation and lists fit across the narrow layout transitions", async ({ page }) => {
+      await page.goto("/");
+      await page.evaluate(() => document.fonts.ready);
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("main")).toBeFocused();
+      const jobs = page.getByRole("region", { name: "Experience" }).getByRole("listitem");
+      await expect(jobs).toHaveCount(5);
+      await expect(jobs.first()).toHaveCSS("list-style-type", "decimal");
+
+      for (const width of [320, 360, 375, 389, 390, 740, 741, 767, 768, 850, 851]) {
+        await page.setViewportSize({ width, height: 844 });
+        const mobileMenu = javaScriptEnabled && width <= 740;
+        if (mobileMenu) await page.locator(".menu-toggle").click();
+        await expect(page.getByRole("navigation")).toBeVisible();
+        const fits = await page.locator(".contact-link").evaluate((contact) => {
+          const text = document.createRange();
+          text.selectNodeContents(contact.firstChild as Text);
+          const root = document.documentElement;
+          const targets = document.querySelectorAll(".brand, .bare, .study button");
+          return (
+            text.getClientRects().length === 1 &&
+            root.scrollWidth === root.clientWidth &&
+            [...targets].every((el) => {
+              const box = el.getBoundingClientRect();
+              return !box.width || (box.width >= 44 && box.height >= 44 && box.right <= root.clientWidth);
+            }) &&
+            [...document.querySelectorAll("#experience li, .skills dl, .skills dd")].every(
+              (el) => el.scrollWidth <= el.clientWidth + 1,
+            )
+          );
+        });
+        expect(fits, `${width}px`).toBe(true);
+        if (mobileMenu) await page.keyboard.press("Escape");
+      }
+    });
+  });
+}
+
+test("ICT rolls over at local midnight without moving the location or plate controls", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-06-05T16:59:00Z") });
+  await page.clock.pauseAt(new Date("2026-06-05T16:59:59Z"));
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const clock = page.locator(".location time");
+  await expect(clock).toHaveText("23:59 ICT");
+  await expect(clock).toHaveCSS("font-variant-numeric", "tabular-nums");
+  const before = await clock.boundingBox();
+  await page.clock.fastForward(1000);
+  await expect(clock).toHaveText("00:00 ICT");
+  expect(await clock.boundingBox()).toEqual(before);
+
+  for (const width of [320, 375, 390, 740, 741, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(clock).toBeVisible();
+    const fits = await page.locator(".hero").evaluate((hero) => {
+      const box = (selector: string) => {
+        const el = hero.querySelector(selector);
+        if (!el) throw Error(`Missing ${selector}`);
+        return el.getBoundingClientRect();
+      };
+      const time = box("time");
+      const caption = box(".legend");
+      const controls = box(".controls");
+      const clear =
+        innerWidth <= 740
+          ? box(".actions").bottom < time.top && time.bottom < box(".stage").top
+          : time.right < caption.left;
+      return (
+        clear &&
+        time.right <= innerWidth &&
+        caption.right < controls.left &&
+        caption.top >= controls.top &&
+        caption.bottom <= controls.bottom &&
+        controls.right <= innerWidth &&
+        [box(".previous"), box(".next")].every((button) => button.width >= 44 && button.height >= 44)
+      );
+    });
+    expect(fits, `${width}px`).toBe(true);
+  }
+});
+
+test("the plate waits for input, reverses mid-turn and honors reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const stage = page.locator(".stage");
+  await stage.evaluate(async (el) => {
+    await Promise.all(
+      Array.from(el.querySelectorAll("img"), (img) => {
+        img.loading = "eager";
+        return img.decode();
+      }),
+    );
+  });
+  const moving = () => stage.evaluate((el) => el.getAnimations({ subtree: true }).length);
+  expect(await moving()).toBe(0);
+  const turns = await page.locator(".study").evaluate((study) => {
+    const next = study.querySelector<HTMLButtonElement>(".next");
+    const previous = study.querySelector<HTMLButtonElement>(".previous");
+    if (!next || !previous) throw Error("Missing plate controls");
+    next.click();
+    const animating = (selector: string) =>
+      Boolean(study.querySelector(selector)?.getAnimations({ subtree: true }).length);
+    const motion = [animating(".orbit"), animating(".sculpture:not([hidden])")];
+    previous.click();
+    previous.click();
+    return motion;
+  });
+  expect(turns).toEqual([true, true]);
+  await expect(page.locator(".legend")).toHaveText("Fig. 03 Phyllotaxis");
+  // Reversing cancels the outgoing figure's transform once it fades away.
+  await stage.locator(".sculpture:not([hidden]), .orbit-ring").evaluateAll(async (nodes) => {
+    await Promise.all(nodes.flatMap((node) => node.getAnimations().map((a) => a.finished)));
+  });
+  expect(await moving()).toBe(0);
+  await expect(stage.locator("img:visible")).toHaveAttribute("data-caption", "Phyllotaxis");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Next sculpture" }).press("Enter");
+  await expect(stage.locator("img:visible")).toHaveAttribute("data-caption", "Celadon bloom");
+  expect(await moving()).toBe(0);
+});
+
 test("project links, persistent night theme and keyboard gallery", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
   await page.goto("/#gateway");
   await expect(page.locator("#gateway details")).toHaveAttribute("open", "");
@@ -140,11 +352,18 @@ test("project links, persistent night theme and keyboard gallery", async ({ page
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
+  await expect(dialog.locator('figcaption [lang="en"]')).toHaveText("Member overview");
+  await expect(dialog.locator('figcaption [lang="vi"]')).toHaveText("Tổng quan hội viên");
+  await expect(dialog.locator("img")).toHaveAttribute("width", "1440");
   if (process.env.PORTFOLIO_CAPTURES) {
+    await dialog.locator("img").evaluate((img: HTMLImageElement) => img.decode());
     await page.screenshot({ path: info.outputPath("viewer.png") });
   }
   await page.keyboard.press("ArrowLeft");
   await expect(dialog.locator("img")).toHaveAttribute("src", /instructor-390-vi\.webp$/);
+  await expect(dialog.locator("img")).toHaveAttribute("width", "390");
+  await expect(dialog.locator("img")).toHaveAttribute("height", "844");
+  await expect(dialog.locator('figcaption [lang="vi"]')).toHaveText("Điểm danh lớp học");
   expect(
     (
       await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()
@@ -165,6 +384,60 @@ test("project links, persistent night theme and keyboard gallery", async ({ page
   expect(seen.size).toBe(selected.length);
   await page.keyboard.press("Escape");
   await expect(opener).toBeFocused();
+  await expect(page.locator("#auri summary")).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#auri summary")).toBeFocused();
+  await expect(page.locator("#auri summary")).toHaveAttribute("aria-expanded", "false");
+  if (process.env.PORTFOLIO_CAPTURES) {
+    await page.evaluate(async () => {
+      for (const details of document.querySelectorAll("details")) {
+        if (details.classList.contains("project")) details.open = true;
+      }
+      await Promise.all(
+        Array.from(document.querySelectorAll<HTMLImageElement>(".projects img"), (img) => {
+          img.loading = "eager";
+          return img.decode();
+        }),
+      );
+    });
+    await page.locator("#work h2").click();
+    // Full-page clips composite fixed elements relative to the current scroll position.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const skipBottom = await page.locator(".skip").evaluate((link) => link.getBoundingClientRect().bottom);
+    expect(skipBottom).toBeLessThan(0);
+    const clip = await page.locator("#work").evaluate((section) => {
+      const { top, height } = section.getBoundingClientRect();
+      return { x: 0, y: top + scrollY, width: innerWidth, height };
+    });
+    await page.screenshot({
+      path: info.outputPath("work-expanded-dark.png"),
+      fullPage: true,
+      clip,
+    });
+  }
+});
+
+test("paired overviews align and the summary-only project stays a disclosure", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 960 });
+  await page.goto("/#copilot");
+  await page.evaluate(() => document.fonts.ready);
+  const copilot = page.locator("#copilot");
+  const summary = copilot.locator("summary");
+  await expect(summary).toHaveAttribute("aria-expanded", "true");
+  await expect(copilot.locator("a")).toHaveCount(0);
+  await expect(copilot.locator(".case h4")).toHaveText([
+    "AIOps Copilot: the brief",
+    "How it works",
+    "Outcome",
+  ]);
+  const tops = await page.locator(".overview-toggle").evaluateAll((rows) =>
+    rows.map((row) => Math.round(row.getBoundingClientRect().top)),
+  );
+  expect(tops).toEqual([tops[0], tops[0], tops[2], tops[2]]);
+  await summary.press("Escape");
+  await expect(summary).toHaveAttribute("aria-expanded", "false");
+  await summary.press("Space");
+  await expect(summary).toHaveAttribute("aria-expanded", "true");
 });
 
 test("native navigation and case studies work without scripting", async ({ browser }) => {
@@ -173,10 +446,17 @@ test("native navigation and case studies work without scripting", async ({ brows
     viewport: { width: 375, height: 812 },
   });
   await page.goto("http://127.0.0.1:8796/");
+  await expect(page.locator(".location")).toHaveText("Ho Chi Minh City, VN");
+  const enhancements = page.locator(".location time, .study .controls, .theme");
+  await expect(enhancements.filter({ visible: true })).toHaveCount(0);
+  await expect(page.locator(".sculpture:visible")).toHaveAttribute("data-caption", "Celadon bloom");
   await page.getByRole("link", { name: "Work", exact: true }).click();
   await page.locator("#diagnet summary").click();
   await expect(page.locator("#diagnet .case a")).toHaveAttribute("href", /Darwin-Godel-Machine/);
   await page.locator("#auri summary").click();
   await expect(page.locator(".thumbs a").first()).toBeVisible();
+  await page.locator("#copilot .cover").click();
+  await expect(page.locator("#copilot .case")).toBeVisible();
+  await expect(page.locator("#copilot summary")).not.toHaveAttribute("aria-expanded");
   await page.close();
 });

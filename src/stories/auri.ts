@@ -1,16 +1,12 @@
-import { screens } from "../content.ts";
+import { type AuriScreen, screens } from "../content.ts";
+import { screenLink } from "../page.ts";
 import { architecture, figure, snippet, type Story } from "./editorial.ts";
 
-function mockScreen(
-  { src, width, height, alt }: { src: string; width: number; height: number; alt: string },
-  title: string,
-  caption: string,
-  hero = false,
-) {
+function mockScreen(screen: AuriScreen, title: string, caption: string, hero = false) {
   return figure(
-    `<a href="${src}" aria-label="Enlarge ${alt}"><img src="${src}" width="${width}" height="${height}" alt="${alt}" ${hero ? 'fetchpriority="high"' : 'loading="lazy"'}></a>`,
+    screenLink(screen, hero),
     `<strong>${title}</strong> ${caption}<span class="capture-note">Local mock · Select image to enlarge</span>`,
-    width < height ? "mock-screen mobile-capture" : "mock-screen",
+    screen.width < screen.height ? "mock-screen mobile-capture" : "mock-screen",
   );
 }
 
@@ -88,6 +84,8 @@ export const auri: Story = {
       ${mockScreen(
         {
           src: "/stories/auri-last-place.webp",
+          en: "Join the waitlist",
+          vi: "Vào danh sách chờ",
           width: 1640,
           height: 1440,
           alt: "Booking dialog for the 16:00 private class showing 0 of 1 place left and an option to join the waitlist",
@@ -148,6 +146,8 @@ deliver notifications separately`,
       ${mockScreen(
         {
           src: "/stories/auri-member-hold.webp",
+          en: "A spot on hold",
+          vi: "Suất tập được giữ",
           width: 2048,
           height: 1728,
           alt: "Member’s My bookings page showing Place on hold, no credit deducted yet, and buttons to accept or decline before 14:00",
@@ -158,6 +158,8 @@ deliver notifications separately`,
       ${mockScreen(
         {
           src: "/stories/auri-instructor-hold.webp",
+          en: "Instructor’s roster",
+          vi: "Danh sách lớp học",
           width: 2240,
           height: 1640,
           alt: "Instructor’s 16:00 roster showing no confirmed bookings, one held place and an offer expiring at 14:00",
@@ -178,6 +180,8 @@ deliver notifications separately`,
       ${mockScreen(
         {
           src: "/stories/auri-maintenance.webp",
+          en: "Maintenance alert",
+          vi: "Cảnh báo bảo trì",
           width: 459,
           height: 108,
           alt: "Maintenance warning about overdue background work for waitlist offers and email retries",

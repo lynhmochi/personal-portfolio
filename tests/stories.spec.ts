@@ -6,6 +6,24 @@ const cases = [
   { slug: "darwin-godel-machine", period: "June 2025", months: ["2025-06"] },
   { slug: "auri-atelier", period: "November–December 2026", months: ["2026-11", "2026-12"] },
 ];
+test("the browser color follows the chosen theme across articles and home", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  const checkTheme = async (theme: string) => {
+    const root = page.locator("html");
+    await expect(root).toHaveAttribute("data-theme", theme);
+    const paper = await root.evaluate((el) => getComputedStyle(el).getPropertyValue("--paper").trim());
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", paper);
+  };
+  await page.goto("/work/context-gateway/");
+  await checkTheme("dark");
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await checkTheme("light");
+  await page.goto("/");
+  await checkTheme("light");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await checkTheme("dark");
+});
+
 test("Auri opens the screenshot beside the passage, then returns to the same reader position", async ({
   page,
 }) => {
@@ -13,7 +31,10 @@ test("Auri opens the screenshot beside the passage, then returns to the same rea
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/work/auri-atelier/");
   await page.evaluate(() => document.fonts.ready);
+  await page.getByRole("link", { name: "Skip to content" }).press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
   const shots = page.locator(".mock-screen a");
+  await expect(shots).toHaveCount(7);
   const holdViews = page.locator("#deadline .mock-screen img");
   await expect(holdViews).toHaveCount(2);
   await expect(holdViews.first()).toHaveAttribute("src", /auri-member-hold\.webp$/);
@@ -25,20 +46,28 @@ test("Auri opens the screenshot beside the passage, then returns to the same rea
   await page.keyboard.press("Enter");
   await expect(dialog).toBeVisible();
   await expect(dialog.locator("img")).toHaveAttribute("src", /member-book-390-vi\.webp$/);
+  await expect(dialog.locator('figcaption [lang="vi"]')).toHaveText("Đặt lịch tập");
   await page.keyboard.press("ArrowLeft");
   await expect(dialog.locator("img")).toHaveAttribute("src", /admin-overview-1440-en-dark\.webp$/);
   await page.keyboard.press("ArrowLeft");
   const last = await shots.last().evaluate((el) => el.getAttribute("href"));
   await expect(dialog.locator("img")).toHaveAttribute("src", new URL(String(last), page.url()).href);
+  await expect(dialog.locator("img")).toHaveAttribute("width", "459");
+  await expect(dialog.locator("img")).toHaveAttribute("height", "108");
+  await expect(dialog.locator('figcaption [lang="en"]')).toHaveText("Maintenance alert");
+  await expect(dialog.locator('figcaption [lang="vi"]')).toHaveText("Cảnh báo bảo trì");
   await page.keyboard.press("Escape");
   await expect(opener).toBeFocused();
   expect(await page.evaluate(() => scrollY)).toBe(position);
   await holdViews.first().click();
   await expect(dialog.locator("img")).toHaveAttribute("src", /auri-member-hold\.webp$/);
+  await page.setViewportSize({ width: 568, height: 320 });
   await page.getByRole("button", { name: "Next screenshot" }).click();
   await expect(dialog.locator(".original")).toHaveAttribute("href", /auri-instructor-hold\.webp$/);
+  expect(await dialog.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
   await page.getByRole("button", { name: "Close gallery" }).click();
   await expect(dialog).not.toBeVisible();
+  await expect(page.locator("#deadline .mock-screen a").first()).toBeFocused();
 });
 test("mobile article links stay above the open overview and support both cover and title", async ({
   page,

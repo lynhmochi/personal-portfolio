@@ -15,7 +15,7 @@
   "components": [{
     "name":"Work link","kind":"button","refersTo":"button-primary","description":"Primary navigation into the project index.",
     "html":"<a class=\"cta\" href=\"#work\">Explore work ↓</a>",
-    "css":".cta{display:inline-flex;align-items:center;padding:0 24px;min-height:52px;background:#172e28;color:#f9f9f3;font:650 .92rem Manrope,sans-serif;text-decoration:none;border-radius:32px}.cta:hover{background:#386854}"
+    "css":".cta{display:inline-flex;align-items:center;padding:0 24px;min-height:52px;background:#16362b;color:#faf7ef;font:650 .92rem Manrope,sans-serif;text-decoration:none;border-radius:999px}.cta:hover{background:#30664f}"
   }],
   "narrative": {
     "northStar":"Computational botanical plate",

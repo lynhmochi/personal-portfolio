@@ -85,13 +85,13 @@
 }
 .lineage circle {
   stroke: #81623c;
-  fill: #f9f9f3;
+  fill: var(--alabaster);
 }
 .lineage .selected circle {
   fill: #593d21;
 }
 .lineage .selected text {
-  fill: #f9f9f3;
+  fill: var(--alabaster);
 }
 .wires {
   stroke: #997f60;
@@ -166,13 +166,6 @@
     font: inherit;
     font-weight: 700;
     display: inline;
-  }
-  .auri-viewer .viewer img {
-    height: clamp(150px, calc(94dvh - 210px), 68dvh);
-  }
-  .auri-viewer figcaption {
-    flex-wrap: wrap;
-    gap: 10px;
   }
 }
 .spread {
@@ -297,14 +290,15 @@
   fill: var(--paper);
 }
 .listing {
-  background: #10201e;
-  color: #f3f4e9;
+  background: var(--paper);
+  color: var(--ink);
+  outline: 1px solid var(--line);
   padding: 1.25rem 1.45rem 1.6rem;
   font-size: 1.04rem;
 }
 .listing div {
   font-size: 0.875rem;
-  color: #addeca;
+  color: var(--jade);
   margin-bottom: 1rem;
 }
 .listing pre {
@@ -314,7 +308,7 @@
   line-height: 1.52;
 }
 .listing mark {
-  color: #f6d598;
+  color: var(--orbit);
   background: transparent;
   font-weight: bold;
 }

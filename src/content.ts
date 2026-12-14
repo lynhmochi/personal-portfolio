@@ -88,32 +88,49 @@ export const projects: Project[] = [
   },
 ];
 
+export type AuriScreen = {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  en: string;
+  vi: string;
+};
+
 export const screens = [
   {
     src: "/auri/member-overview-1440-en.webp",
-    alt: "Member overview, desktop in English",
+    alt: "Member overview, desktop in English: four of six credits left and the next class booking",
+    en: "Member overview",
+    vi: "Tổng quan hội viên",
     width: 1440,
     height: 900,
   },
   {
     src: "/auri/member-book-390-vi.webp",
-    alt: "Class booking, mobile in Vietnamese",
+    alt: "Class booking, mobile in Vietnamese: private and group classes at two branches",
+    en: "Class booking",
+    vi: "Đặt lịch tập",
     width: 390,
     height: 844,
   },
   {
     src: "/auri/admin-overview-1440-en-dark.webp",
-    alt: "Studio dashboard in dark mode, desktop in English",
+    alt: "Studio dashboard in dark mode, desktop in English: three bookings and no check-ins for the 09:00 class",
+    en: "Studio dashboard",
+    vi: "Tổng quan phòng tập",
     width: 1440,
     height: 900,
   },
   {
     src: "/auri/instructor-390-vi.webp",
-    alt: "Instructor check-in, mobile in Vietnamese",
+    alt: "Instructor check-in, mobile in Vietnamese: a roster with attendance buttons for three members",
+    en: "Instructor check-in",
+    vi: "Điểm danh lớp học",
     width: 390,
     height: 844,
   },
-] as const;
+] as const satisfies readonly AuriScreen[];
 
 export const experience = [
   [

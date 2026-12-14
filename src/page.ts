@@ -1,5 +1,14 @@
 import { glint, icon, mark, orbit, print } from "./art.ts";
-import { experience, person, type Project, projects, screens, skills, studies } from "./content.ts";
+import {
+  type AuriScreen,
+  experience,
+  person,
+  type Project,
+  projects,
+  screens,
+  skills,
+  studies,
+} from "./content.ts";
 
 const nav = ["Work", "Experience", "Research", "About"];
 const contacts = [
@@ -44,7 +53,7 @@ function hero() {
     <figure class="study" aria-label="Parametric sculptures">
       <div class="stage">
         ${orbit}
-        ${studies.map(({ title, alt }, i) => `<img class="sculpture" ${i === 0 ? 'fetchpriority="high"' : 'hidden loading="lazy"'} src="/form${i}-small.webp" srcset="/form${i}-small.webp 720w, /form${i}.webp 1320w" sizes="(max-width: 740px) 82vw, (max-width: 1360px) 44vw, 600px" width="1320" height="1320" data-caption="${title}" alt="${alt}">`).join("")}
+        ${studies.map(({ title, alt }, i) => `<img class="sculpture" ${i === 0 ? 'fetchpriority="high"' : 'hidden loading="lazy"'} src="/form${i}-small.webp" srcset="/form${i}-small.webp 720w, /form${i}.webp 1320w" sizes="(max-width: 740px) min(74vw, 400px), (max-width: 1040px) 42vw, min(38vw, 568px)" width="720" height="720" data-caption="${title}" alt="${alt}">`).join("")}
         <span class="star a">${glint}</span><span class="star b">${glint}</span><span class="star c">${glint}</span>
       </div>
       <figcaption><span class="legend" aria-live="polite" aria-atomic="true"><span class="figure-no">Fig. 01</span> <em>${studies[0].title}</em></span>${arrows("sculpture")}</figcaption>
@@ -52,15 +61,16 @@ function hero() {
   </div>`;
 }
 
+export function screenLink({ src, width, height, alt, en, vi }: AuriScreen, hero = false) {
+  return `<a href="${src}" aria-label="Enlarge ${alt}" data-screen-en="${en}" data-screen-vi="${vi}">
+    <img src="${src}" width="${width}" height="${height}" alt="${alt}" ${hero ? 'fetchpriority="high"' : 'loading="lazy"'}>
+  </a>`;
+}
+
 function gallery() {
   return `<div class="gallery">
     <h4>Inside the app</h4><p>Mock data · Select a screen to enlarge it.</p>
-    <div class="thumbs">${screens
-      .map(
-        ({ src, alt, width, height }) =>
-          `<a href="${src}" aria-label="Enlarge ${alt}"><img loading="lazy" width="${width}" height="${height}" alt="${alt}" src="${src}"></a>`,
-      )
-      .join("")}</div></div>`;
+    <div class="thumbs">${screens.map((screen) => screenLink(screen)).join("")}</div></div>`;
 }
 
 function project(p: Project) {
@@ -75,24 +85,24 @@ function project(p: Project) {
           .join("")
       : print(p.id);
   const cover = `<span class="cover" aria-hidden="true">${visual}</span>`;
-  const description = `<span class="field">${p.field}</span>
-      <span class="description">${p.summary}</span>`;
+  const title = `<h3 class="project-title">${p.title}</h3>`;
+  const description = `<span class="field" id="${p.id}-field">${p.field}</span>
+      <span class="description" id="${p.id}-summary">${p.summary}</span>`;
   const preview = p.story
     ? `<a class="story-link" href="/work/${p.story}/" aria-label="${p.title} — Read case study">
-        ${cover}<div class="story-heading"><h3 class="project-title">${p.title}</h3>
+        ${cover}<div class="story-heading">${title}
           <span class="text-link">Read case study ${icon("arrow")}</span>
         </div>
       </a>${description}`
-    : "";
-  return `<div class="project-entry" id="${p.id}">${preview}
-  <details class="project">
-    ${
-      p.story
-        ? `<summary class="quick" aria-label="Quick overview of ${p.title}">${icon("plus")} Quick overview</summary>`
-        : `<summary>${cover}<span class="project-title">${p.title}${icon("plus")}</span>${description}</summary>`
-    }
+    : `${cover}${title}${description}`;
+  return `<div class="project-entry" id="${p.id}">${p.story ? preview : ""}
+  <details class="project${p.story ? "" : " summary-only"}">
+    <summary class="quick" aria-label="Quick overview of ${p.title}"${p.story ? "" : ` aria-describedby="${p.id}-field ${p.id}-summary"`}>
+      ${p.story ? "" : preview}
+      <span class="overview-toggle">${icon("plus")} Quick overview</span>
+    </summary>
     <div class="case">
-      ${p.story ? "<h4>The brief</h4>" : `<h3>${p.title}: the brief</h3>`}<p>${p.challenge}</p>
+      <h4>${p.story ? "The brief" : `${p.title}: the brief`}</h4><p>${p.challenge}</p>
       <h4>How it works</h4><p>${p.approach}</p>
       <h4>Outcome</h4><p>${p.result}</p>
       <p class="stack">${p.stack}</p>
@@ -104,9 +114,9 @@ function project(p: Project) {
 }
 
 function work() {
-  return `<section class="wrap work" id="work">
+  return `<section class="wrap work" id="work" aria-labelledby="work-title">
     <div class="section-head">
-      <h2>Selected <em>work</em></h2>
+      <h2 id="work-title">Selected <em>work</em></h2>
       <a class="text-link" href="${person.github}?tab=repositories">All repositories ${icon("diagonal")}</a>
     </div>
     <div class="projects">${projects.map(project).join("")}</div>
@@ -115,18 +125,28 @@ function work() {
 }
 
 export function auriViewer() {
+  const { src, width, height, alt } = screens[0];
   return `<dialog class="auri-viewer" aria-label="Auri screenshots">
       <div class="viewer">
-        <button class="circle dismiss" aria-label="Close gallery" autofocus>${icon("close")}</button>
-        <a class="original" target="_blank" rel="noopener" aria-label="Open full-size screen in a new tab">${icon("expand")}</a>
-        <figure><img src="${screens[0].src}" loading="lazy" alt="${screens[0].alt}"><figcaption><span aria-live="polite"></span>${arrows("screenshot")}</figcaption></figure>
+        <div class="viewer-bar">
+          <a class="circle original" target="_blank" rel="noopener" aria-label="Open full-size screen in a new tab">${icon("expand")}</a>
+          <span><span class="viewer-count"></span> · Mock data</span>
+          <button class="circle dismiss" aria-label="Close gallery" autofocus>${icon("close")}</button>
+        </div>
+        <figure>
+          <img src="${src}" width="${width}" height="${height}" loading="lazy" alt="${alt}">
+          <figcaption>
+            <span aria-live="polite" aria-atomic="true"><span lang="en"></span><span lang="vi"></span></span>
+            ${arrows("screenshot")}
+          </figcaption>
+        </figure>
       </div>
     </dialog>`;
 }
 
 function timeline() {
-  return `<section id="experience" class="wrap split">
-    <h2>Experience</h2>
+  return `<section id="experience" class="wrap split" aria-labelledby="experience-title">
+    <h2 id="experience-title">Experience</h2>
     <ol>${experience
       .map(
         ([period, name, title, ...notes]) => `<li>
@@ -140,8 +160,8 @@ function timeline() {
 }
 
 function research() {
-  return `<section id="research"><div class="wrap split">
-    <h2>Research</h2>
+  return `<section id="research" aria-labelledby="research-title"><div class="wrap split">
+    <h2 id="research-title">Research</h2>
     <div>
       <article><h3>How long can a qubit hold its state?</h3>
         <p class="role">Fermilab SQMS · Quantum computing</p>
@@ -156,8 +176,8 @@ function research() {
 }
 
 function about() {
-  return `<section id="about" class="wrap split">
-    <div><h2>About <em>me</em></h2><img width="460" height="460" class="portrait" loading="lazy" alt="Linh Nguyen" src="/linh.webp"></div>
+  return `<section id="about" class="wrap split" aria-labelledby="about-title">
+    <div><h2 id="about-title">About <em>me</em></h2><img width="460" height="460" class="portrait" loading="lazy" alt="Portrait of Linh Nguyen" src="/linh.webp"></div>
     <div><p class="lead">I like the part of engineering where you sit beside someone and watch how they actually work.</p>
       <p>In a lab, that meant working with scientists on how they compared results. On call, it meant finding the evidence behind an AI diagnosis. I want the person using a tool to be able to question its answer.</p>
       <p>I’m Linh, or Mochi on GitHub. I studied computer science at Knox College, where I was a teaching assistant for NLP and software engineering.</p>
@@ -166,7 +186,12 @@ function about() {
   </section>
   <section class="wrap split skills" id="skills">
     <h2>Technical <em>arsenal</em></h2>
-    <dl>${skills.map(([category, list]) => `<div><dt>${category}</dt><dd>${list}</dd></div>`).join("")}</dl>
+    <dl>${skills
+      .map(([category, list]) => {
+        const items = list.split(", ").map((skill) => `<span>${skill}</span>`);
+        return `<div><dt>${category}</dt><dd>${items.join(", ")}</dd></div>`;
+      })
+      .join("")}</dl>
   </section>
   <section class="wrap split exploring" id="exploring">
     <h2>Currently <em>exploring</em></h2>
@@ -236,6 +261,7 @@ FORM: Botanical plate, direction 4, facing-page composition, seed 83f8b35e.
   <meta name="description" content="${description}">
   <meta name="author" content="${person.name}">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#faf7ef">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   ${
     missing
@@ -253,6 +279,7 @@ FORM: Botanical plate, direction 4, facing-page composition, seed 83f8b35e.
   }
   <link rel="preload" as="font" type="font/woff2" href="/serif.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/italic.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/manrope.woff2" crossorigin>
   <link rel="stylesheet" href="/site.css">
   ${article ? '<link rel="stylesheet" href="/reading.css">' : ""}
   <script src="/theme.js"></script>
@@ -274,6 +301,6 @@ export function render(origin: string, missing = false) {
       "Linh Nguyen’s engineering portfolio. AI for on-call teams at Microsoft, context for coding agents, scientific software at ATUM and research at Fermilab.",
     body: missing
       ? `<main class="wrap missing">${mark}<h1>Page <em>not found</em></h1><a class="cta" href="/">Back to Linh’s portfolio ${icon("arrow")}</a></main>`
-      : `${header()}<main id="main">${hero()}${work()}${timeline()}${research()}${about()}</main>${footer()}`,
+      : `${header()}<main id="main" tabindex="-1">${hero()}${work()}${timeline()}${research()}${about()}</main>${footer()}`,
   });
 }

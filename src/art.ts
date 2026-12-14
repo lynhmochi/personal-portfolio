@@ -33,12 +33,14 @@ export const glint = `<svg aria-hidden="true" viewBox="0 0 46 54" fill="currentC
 export const orbit = `<svg class="orbit" viewBox="0 0 640 560" fill="none" aria-hidden="true">
   <defs><radialGradient id="pearl" cx=".3" cy=".24" r=".78"><stop stop-color="#fff"/><stop offset=".31" stop-color="#f6e7cd"/><stop offset=".69" stop-color="#be9e70"/><stop offset=".87" stop-color="#887353"/><stop offset="1" stop-color="#ede0bb"/></radialGradient></defs>
   <g transform="rotate(-25 320 280)">
-    <ellipse cx="320" cy="280" rx="338" ry="157" stroke="currentColor" stroke-width=".85"/>
+    <ellipse cx="320" cy="280" rx="338" ry="157" stroke="currentColor"/>
     <circle cx="47" cy="187.45" r="6" fill="url(#pearl)"/><circle cx="589" cy="375" r="9" fill="url(#pearl)"/>
   </g>
-  <circle cx="320" cy="280" r="263" stroke="currentColor" stroke-width=".7" stroke-dasharray="1.1 5"/>
-  <circle cx="140" cy="471" r="4" fill="url(#pearl)"/>
-  <circle cx="493" cy="82" r="3.8" fill="url(#pearl)"/>
+  <g class="orbit-ring">
+    <circle cx="320" cy="280" r="263" stroke="currentColor" stroke-width=".9" stroke-dasharray="1.1 5"/>
+    <circle cx="140" cy="471" r="4" fill="url(#pearl)"/>
+    <circle cx="493" cy="82" r="3.8" fill="url(#pearl)"/>
+  </g>
 </svg>`;
 
 function plate(content: string) {
