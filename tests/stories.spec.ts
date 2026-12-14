@@ -97,8 +97,14 @@ test("article links are visible on closed project cards and resolve through Page
   const links = page.locator(".story-link");
   const sitemap = await (await request.get("/sitemap.xml")).text();
   await expect(links).toHaveCount(cases.length);
-  for (const [i, { slug }] of cases.entries()) {
-    const link = links.nth(i);
+  await expect(links.locator(".project-title")).toHaveText([
+    "Context Gateway",
+    "AIOps Copilot",
+    "Auri Atelier Pilates",
+    "DiagNet",
+  ]);
+  for (const { id, slug } of cases) {
+    const link = page.locator(`#${id} .story-link`);
     const path = `/work/${slug}/`;
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute("href", path);

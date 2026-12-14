@@ -42,20 +42,19 @@ export const projects: Project[] = [
     repo: "context-gateway",
   },
   {
-    id: "diagnet",
-    title: "DiagNet",
-    story: "darwin-godel-machine",
-    field: "Prompt optimization · Postmortem",
+    id: "copilot",
+    title: "AIOps Copilot",
+    story: "aiops-copilot",
+    field: "Microsoft · Applied AI",
     summary:
-      "I built a Python tool that rewrites and scores instructions for an AI coding assistant. In one experiment it picked a winner twice, even though every version tied.",
+      "When a cloud service fails, engineers need to find out why. At Microsoft, I built tools that help an AI assistant gather evidence from several services and suggest a diagnosis.",
     challenge:
-      "If an AI gets clearer instructions, will it write better code? First I needed a way to tell which edits actually changed the instructions.",
+      "On-call engineers had to gather incident context across services before they could decide what to do next.",
     approach:
-      "DiagNet tries several edits to the same instructions. It checks each version against five criteria and uses the highest-scoring version as the starting point for the next round.",
+      "I built distributed APIs and routed agents through Semantic Kernel tools that query Microsoft Graph and monitoring data. I also built pipelines for about 19,000 incidents and alerts per quarter and added release evaluations for generated diagnoses.",
     result:
-      "The first version in the list won each tie. The recorded lengths suggest the winning edit didn’t change a single character. That exposed a gap between picking a winner and proving an improvement.",
-    stack: "Python, Typer, Azure OpenAI, JavaScript, D3",
-    repo: "Darwin-Godel-Machine",
+      "Across 21 teams, the workflows helped reduce mean time to resolution by about 65%. Generated diagnoses passed 91.7% of the release evaluation cases.",
+    stack: "Semantic Kernel, Microsoft Graph, Azure, CI/CD",
   },
   {
     id: "auri",
@@ -73,19 +72,20 @@ export const projects: Project[] = [
     stack: "JavaScript, Google Apps Script, Google Sheets, MailApp",
   },
   {
-    id: "copilot",
-    title: "AIOps Copilot",
-    story: "aiops-copilot",
-    field: "Microsoft · Applied AI",
+    id: "diagnet",
+    title: "DiagNet",
+    story: "darwin-godel-machine",
+    field: "Prompt optimization · Postmortem",
     summary:
-      "When a cloud service fails, engineers need to find out why. At Microsoft, I built tools that help an AI assistant gather evidence from several services and suggest a diagnosis.",
+      "I built a Python tool that rewrites and scores instructions for an AI coding assistant. In one experiment it picked a winner twice, even though every version tied.",
     challenge:
-      "On-call engineers had to gather incident context across services before they could decide what to do next.",
+      "If an AI gets clearer instructions, will it write better code? First I needed a way to tell which edits actually changed the instructions.",
     approach:
-      "I built distributed APIs and routed agents through Semantic Kernel tools that query Microsoft Graph and monitoring data. I also built pipelines for about 19,000 incidents and alerts per quarter and added release evaluations for generated diagnoses.",
+      "DiagNet tries several edits to the same instructions. It checks each version against five criteria and uses the highest-scoring version as the starting point for the next round.",
     result:
-      "Across 21 teams, the workflows helped reduce mean time to resolution by about 65%. Generated diagnoses passed 91.7% of the release evaluation cases.",
-    stack: "Semantic Kernel, Microsoft Graph, Azure, CI/CD",
+      "The first version in the list won each tie. The recorded lengths suggest the winning edit didn’t change a single character. That exposed a gap between picking a winner and proving an improvement.",
+    stack: "Python, Typer, Azure OpenAI, JavaScript, D3",
+    repo: "Darwin-Godel-Machine",
   },
 ];
 
