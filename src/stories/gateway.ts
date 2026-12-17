@@ -59,7 +59,7 @@ export const gateway: Story = {
       body: `
       <p>I built the tool in Python with two ways in. A developer can type a command in a terminal. An AI application can ask for the same information through the Model Context Protocol (MCP), a standard for connecting AI software to tools. Either way, the index stays on the developer’s machine.</p>
       <p>If I know the file, I open it. For a one-off question, a quick search is usually simpler. A careful agent with code search and persistent memory could put together much the same brief. I wanted one MCP workflow that GHCP and its sub-agents could use at every handoff.</p>
-      <p>For the backup, I’d call <code>context_assemble</code> with a small token budget and ask, “Where does the restore function resolve relative paths?” It searches local code and documentation for excerpts and cites file names and line numbers. Recent edits get a ranking boost that fades over time.</p>
+      <p>For the backup, I’d call <code>context_assemble</code> with a small token budget and ask, “Where does the restore function resolve relative paths?” It searches local code and documentation for excerpts and cites file names and line numbers.       Recently modified files can get a ranking boost that fades over time.</p>
       <p>The code can tell me which directory the restore function uses. It may not tell me why we chose it. If I record that decision, the next packet can include the reasoning alongside the code. I can also ask for earlier findings and notes from completed tasks, but only if someone saved them. If the packet misses a clue, I go back to the source.</p>
       <!-- [how I built this MCP server to elevate my daily multi-agent workflow](TODO_MCP_ARTICLE_URL) -->
       ${architecture(
