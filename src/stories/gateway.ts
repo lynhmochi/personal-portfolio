@@ -40,7 +40,7 @@ export const gateway: Story = {
   lead: `<p class="opening">I start a new chat halfway through a bug fix on purpose.</p>
     <p>I use GitHub Copilot (GHCP) as my coordinator. I keep the plan and the decisions in one session. I might ask one sub-agent to trace a failure, another to fix it and a third to test the change. Each starts fresh. I assume it knows only what I put in its brief.</p>
     <p>Say a database backup won’t restore on another machine. A long summary takes up space in every new session. A short one can turn “check the file path” into “the file path is wrong.” I’d rather give the next agent the restore function and let it check.</p>
-    <p>That’s what I mean by <strong>context</strong>: the material an assistant can consult while it works. Context Gateway searches the project on my computer and builds a small packet of that material. I pass the packet to the assistant. The tool doesn’t fix the bug or choose an answer.</p>
+    <p>That’s what I mean by <strong>context</strong>: the material an assistant can consult while it works. I built Context Gateway to carry what I’ve learned about a project from one session to the next. It doesn’t make the model smarter. It lets me give a fresh agent a small packet of evidence for its task without replaying the whole conversation.</p>
     <p>There’s a limit to how much text an AI model can read at once. Models count text in pieces called <strong>tokens</strong>, which can be words, parts of words or punctuation. I can give the tool a token budget so there’s still room for the assistant to work. I wanted to know what I’d lose by keeping that budget small.</p>`,
   sections: [
     {
@@ -58,8 +58,9 @@ export const gateway: Story = {
       title: "From a folder of code to a handoff",
       body: `
       <p>I built the tool in Python with two ways in. A developer can type a command in a terminal. An AI application can ask for the same information through the Model Context Protocol (MCP), a standard for connecting AI software to tools. Either way, the index stays on the developer’s machine.</p>
-      <p>If I know the file, I open it. If I know only the question, I call <code>context_assemble</code>. I built the MCP server so GHCP and its sub-agents could make that call instead of searching the repository from scratch.</p>
-      <p>For the backup, I’d set a small token budget and ask, “Where does the restore function resolve relative paths?” If two agents need the same evidence, I put the same excerpts in both briefs, with file names and line numbers. I don’t rely on a second search. Recent edits get a ranking boost that fades over time.</p>
+      <p>If I know the file, I open it. For a one-off question, a quick search is usually simpler. A careful agent with code search and persistent memory could put together much the same brief. I wanted one MCP workflow that GHCP and its sub-agents could use at every handoff.</p>
+      <p>For the backup, I’d call <code>context_assemble</code> with a small token budget and ask, “Where does the restore function resolve relative paths?” It searches local code and documentation for excerpts and cites file names and line numbers. Recent edits get a ranking boost that fades over time.</p>
+      <p>The code can tell me which directory the restore function uses. It may not tell me why we chose it. If I record that decision, the next packet can include the reasoning alongside the code. I can also ask for earlier findings and notes from completed tasks, but only if someone saved them. If the packet misses a clue, I go back to the source.</p>
       <!-- [how I built this MCP server to elevate my daily multi-agent workflow](TODO_MCP_ARTICLE_URL) -->
       ${architecture(
         [
@@ -121,7 +122,7 @@ if terms:
         "For each task, what fraction of the expected supporting files contributed text? These averages include code that calls the target, tests and documentation. This was a separate run.",
       )}
       <p>At 8,000 tokens, compact mode lost eight percentage points of supporting-file coverage in that follow-up. At 2,000 it did slightly better. The later run also measured the average fraction of expected primary files included per task. That rose from 86.1% to 94.4% as the budget grew. Finding one target and finding <strong>all</strong> the targets are different tests. I keep the more aggressive stopping rule optional.</p>
-      <p>What if you already know where to look? In the original run, sending just the expected files in full averaged 3,418 estimated tokens. With a 4,000-token limit, the average packet was slightly larger at 3,539. I built Context Gateway for the moment before you know which files to open.</p>`,
+      <p>What if you already know where to look? In the original run, sending just the expected files in full averaged 3,418 estimated tokens. With a 4,000-token limit, the average packet was slightly larger at 3,539.</p>`,
     },
     {
       id: "receipts",
@@ -152,6 +153,7 @@ if terms:
   close:
     "The benchmark I want to win is the one where the next engineer can change the code and explain why it’s safe.",
   evidence: `${sourceLinks("context-gateway", version, [
+    ["Handoff workflow", "README.md#L45-L53"],
     ["Task labels", "benchmarks/run_benchmarks.py#L58-L82"],
     ["Counting a hit", "benchmarks/run_benchmarks.py#L315-L351"],
     ["Scanner policy", `${src}/config.py#L87-L92`],
@@ -168,5 +170,5 @@ if terms:
     ["Per-task recall", "benchmarks/secondary_eval.py#L44-L70"],
     ["Search and counting", "docs/BENCHMARKS.md#L69-L176"],
     ["Paired harness", "docs/BENCHMARKS.md#L549-L575"],
-  ])}<p>Historical, hand-labeled experiments on a changing repository. The <a href="https://github.com/lynhmochi/context-gateway/blob/9ef2154cc6a80551f7b8b7958cc25e0efb734fb2/README.md#L185">earlier rerun note</a> records the miss. The scanner policy explains the exclusion. I used AI coding assistance on this project. These figures measure retrieval and package size, not task success or savings.</p>`,
+  ])}<p>Historical, hand-labeled experiments on a changing repository. The <a href="https://github.com/lynhmochi/context-gateway/blob/9ef2154cc6a80551f7b8b7958cc25e0efb734fb2/README.md#L185">earlier rerun note</a> records the miss. The scanner policy explains the exclusion. I used AI coding assistance on this project. These figures measure retrieval and package size. They don’t tell me whether assistants give better answers, finish more tasks or cost less to use.</p>`,
 };
